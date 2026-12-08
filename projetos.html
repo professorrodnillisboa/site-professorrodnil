@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Projetos Maker & STEAM | Prof. Rodnil Lisbôa</title>
+    <meta name="description" content="Projetos pedagógicos premiados, robótica educacional com Arduino, IoT, IA e prototipagem desenvolvidos pelo Prof. Rodnil Lisbôa com seus estudantes.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>try{var t=localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="header">
+        <div class="container nav-container">
+            <a href="index.html" class="logo">
+                <img src="imagens/perfil.jpg" alt="Prof. Rodnil Lisbôa" class="logo-avatar">
+                <span class="brand-name">Prof. Rodnil <span>Lisbôa</span></span>
+            </a>
+            
+            <nav class="nav-links" id="nav-links">
+                <a href="index.html" class="nav-link">Início</a>
+                <a href="sobre.html" class="nav-link">Sobre & Trajetória</a>
+                <a href="publicacoes.html" class="nav-link">Publicações & Artigos</a>
+                <a href="projetos.html" class="nav-link active">Projetos Maker</a>
+                <a href="palestras.html" class="nav-link">Palestras & Mídia</a>
+                <a href="contato.html" class="nav-link">Contato</a>
+            </nav>
+
+            <div class="header-right">
+                <div class="theme-switch" id="theme-toggle" title="Alternar modo claro / escuro">
+                    <i class="fa-solid fa-moon"></i>
+                </div>
+                <button class="mobile-toggle" id="mobile-toggle" aria-label="Abrir menu de navegação">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- Hero Mini -->
+        <section class="hero-mini">
+            <div class="container">
+                <span class="hero-badge"><i class="fa-solid fa-screwdriver-wrench"></i> Práticas em Sala de Aula &amp; Laboratório</span>
+                <h1 class="hero-title">Projetos Maker &amp; Educação STEAM</h1>
+                <p class="hero-description">
+                    Dispositivos experimentais de baixo custo, automação com microcontroladores, modelos computacionais e investigações científicas reais criadas e validadas nas aulas do Prof. Rodnil.
+                </p>
+            </div>
+        </section>
+
+        <!-- Destaque Ciência Makers -->
+        <section style="padding-top: 1rem; padding-bottom: 3rem;">
+            <div class="container">
+                <div class="card feature-panel" style="padding: 2.5rem; background: linear-gradient(135deg, rgba(37, 99, 235, 0.08) 0%, rgba(99, 102, 241, 0.06) 100%); border: 1.5px solid rgba(37, 99, 235, 0.3);">
+                    <div style="display: flex; flex-wrap: wrap; gap: 2rem; align-items: center; justify-content: space-between;">
+                        <div style="max-width: 680px;">
+                            <span class="hero-badge" style="background: rgba(37, 99, 235, 0.2);"><i class="fa-solid fa-atom"></i> Portal Educacional</span>
+                            <h2 style="font-size: 2rem; margin: 0.8rem 0; color: var(--text);">Ciência Makers: O Ecossistema Interativo</h2>
+                            <p style="color: var(--text-muted); font-size: 1.02rem; line-height: 1.7;">
+                                Idealizado pelo Prof. Rodnil, o portal <strong>cienciamakers.com.br</strong> disponibiliza simuladores de Física Quântica (Modelo de Bohr, Experimento de Fenda Dupla), Reatores Nucleares, Ecologia Matemática (Biogeografia de Ilhas), guias completos de projetos com código Arduino e jogos pedagógicos.
+                            </p>
+                        </div>
+                        <div>
+                            <a href="https://cienciamakers.com.br/" target="_blank" rel="noopener" class="btn btn-primary" style="font-size: 1rem; padding: 1rem 2rem;">
+                                Conhecer o Ciência Makers <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Grid de Projetos Maker com Alunos -->
+        <section style="padding-top: 0;">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-tag">Prototipagem &amp; Investigação Científica</span>
+                    <h2 class="section-title">Inovações Desenvolvidas em Aulas</h2>
+                    <p class="section-subtitle">Exemplos práticos de Aprendizagem Baseada em Problemas (PBL) onde os alunos colocam a mão na massa para resolver problemas científicos e sociais.</p>
+                </div>
+
+                <div class="grid">
+                    <!-- Projeto 1: Prevenção de Deslizamentos -->
+                    <div class="project-card">
+                        <div class="project-img-wrapper">
+                            <span class="project-badge-top" style="background: rgba(16, 185, 129, 0.9);"><i class="fa-solid fa-mountain"></i> Impacto Social &amp; Arduino</span>
+                            <img src="imagens/thumb-velocimetro.png" alt="Sistema de Prevenção de Deslizamentos">
+                        </div>
+                        <div class="project-body">
+                            <h3 class="project-title">Sistema de Alerta de Deslizamentos de Encostas</h3>
+                            <p class="project-desc">
+                                Dispositivo de baixo custo com microcontrolador Arduino, sensores de umidade do solo e inclinômetros capacitivos para detecção precoce de saturação e instabilidade em encostas, emitindo alertas visuais e sonoros para comunidades em áreas de risco.
+                            </p>
+                            <div class="article-meta" style="margin-top: auto;">
+                                <span class="article-tag">Arduino</span>
+                                <span class="article-tag">Defesa Civil</span>
+                                <span class="article-tag">X FECIVALE / IFSP</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Projeto 2: Visão Computacional para Sonolência -->
+                    <div class="project-card">
+                        <div class="project-img-wrapper">
+                            <span class="project-badge-top" style="background: rgba(139, 92, 246, 0.9);"><i class="fa-solid fa-eye"></i> IA &amp; Visão Computacional</span>
+                            <img src="imagens/thumb-corrente.png" alt="Sistema de Alerta de Sonolência">
+                        </div>
+                        <div class="project-body">
+                            <h3 class="project-title">Detecção de Sonolência com Redes Neurais</h3>
+                            <p class="project-desc">
+                                Sistema baseado em Python, OpenCV e redes neurais que processa fluxos de vídeo em tempo real para rastrear pontos fiduciais dos olhos e calcular a razão de abertura ocular (EAR), alertando motoristas em caso de microssonos e fadiga ao volante.
+                            </p>
+                            <div class="article-meta" style="margin-top: auto;">
+                                <span class="article-tag">Python</span>
+                                <span class="article-tag">OpenCV</span>
+                                <span class="article-tag">VII CoBICET (2026)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Projeto 3: NASA GLOBE & Geoinformação -->
+                    <div class="project-card">
+                        <div class="project-img-wrapper">
+                            <span class="project-badge-top" style="background: rgba(245, 158, 11, 0.9);"><i class="fa-solid fa-satellite"></i> Ouro Olimpíada 2026 &amp; NASA</span>
+                            <img src="imagens/thumb-sismos.png" alt="Monitoramento de Ilhas de Calor">
+                        </div>
+                        <div class="project-body">
+                            <h3 class="project-title">Investigação de Ilhas de Calor e Temperatura de Solo</h3>
+                            <p class="project-desc">
+                                Investigação científica orientada pelo Prof. Rodnil unindo termometria in-situ e radiometria por satélite, resultando em <strong>Medalha de Ouro na I Olimpíada Brasileira de Geoinformação (2026)</strong> e apresentação no NASA GLOBE Program (2025).
+                            </p>
+                            <div class="article-meta" style="margin-top: auto;">
+                                <span class="article-tag">NASA GLOBE</span>
+                                <span class="article-tag">Satélites</span>
+                                <span class="article-tag">Medalha de Ouro</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Projeto 4: Teodolito Laser -->
+                    <div class="project-card">
+                        <div class="project-img-wrapper">
+                            <span class="project-badge-top"><i class="fa-solid fa-compass-drafting"></i> Trigonometria &amp; Arduino</span>
+                            <img src="imagens/banner-velocimetro.png" alt="Teodolito Digital a Laser">
+                        </div>
+                        <div class="project-body">
+                            <h3 class="project-title">Teodolito Digital a Laser com Acelerômetro</h3>
+                            <p class="project-desc">
+                                Integrando trigonometria e microcontrolador Arduino, os estudantes construíram um dispositivo com mira laser e acelerômetro MPU-6050 para medir ângulos de elevação e calcular a altura exata de edifícios escolares de maneira interativa.
+                            </p>
+                            <div class="article-meta" style="margin-top: auto;">
+                                <span class="article-tag">Arduino</span>
+                                <span class="article-tag">Trigonometria</span>
+                                <span class="article-tag">XIV SEMAT</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Projeto 5: Otimização com Python -->
+                    <div class="project-card">
+                        <div class="project-img-wrapper">
+                            <span class="project-badge-top"><i class="fa-brands fa-python"></i> Python &amp; Modelagem 3D</span>
+                            <img src="imagens/thumb-geometria.png" alt="Otimização de Embalagens">
+                        </div>
+                        <div class="project-body">
+                            <h3 class="project-title">Otimização de Sólidos Geométricos com Python</h3>
+                            <p class="project-desc">
+                                Atividade interdisciplinar onde os alunos criaram modelos geométricos físicos em papel e desenvolveram algoritmos em Python (NumPy e Matplotlib) para encontrar a forma geométrica de menor área superficial para volumes fixos.
+                            </p>
+                            <div class="article-meta" style="margin-top: auto;">
+                                <span class="article-tag">Python</span>
+                                <span class="article-tag">Cálculo</span>
+                                <span class="article-tag">XIV SEMAT</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Projeto 6: Velocímetro Infravermelho -->
+                    <div class="project-card">
+                        <div class="project-img-wrapper">
+                            <span class="project-badge-top"><i class="fa-solid fa-gauge-high"></i> Física Mecânica</span>
+                            <img src="imagens/banner-aula1.png" alt="Velocímetro com Arduino">
+                        </div>
+                        <div class="project-body">
+                            <h3 class="project-title">Velocímetro de Precisão com Sensores Infravermelhos</h3>
+                            <p class="project-desc">
+                                Construção de uma barreira óptica de precisão com sensores infravermelhos e microcontrolador Arduino para mensurar velocidade instantânea e aceleração de esferas, comprovando empiricamente a conservação da energia mecânica.
+                            </p>
+                            <div class="article-meta" style="margin-top: auto;">
+                                <span class="article-tag">Cinemática</span>
+                                <span class="article-tag">Energia</span>
+                                <span class="article-tag">Capítulo de Livro (2026)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Projeto 7: Sensor de Turbidez para CaCO3 -->
+                    <div class="project-card">
+                        <div class="project-img-wrapper">
+                            <span class="project-badge-top"><i class="fa-solid fa-flask-vial"></i> Química &amp; Óptica</span>
+                            <img src="imagens/thumb-fenda-dupla.png" alt="Sensor de Turbidez">
+                        </div>
+                        <div class="project-body">
+                            <h3 class="project-title">Sensor de Turbidez para Reações Químicas</h3>
+                            <p class="project-desc">
+                                Desenvolvimento de um turbidímetro de baixo custo com fototransistores e LEDs para monitorar a velocidade de precipitação do carbonato de cálcio (CaCO₃) em tempo real, unindo cinética química, espectrofotometria e automação.
+                            </p>
+                            <div class="article-meta" style="margin-top: auto;">
+                                <span class="article-tag">Química</span>
+                                <span class="article-tag">Automação</span>
+                                <span class="article-tag">VI CoBICET</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Projeto 8: Ecolocalização com Morcegos -->
+                    <div class="project-card">
+                        <div class="project-img-wrapper">
+                            <span class="project-badge-top"><i class="fa-solid fa-volume-high"></i> Biofísica &amp; Acessibilidade</span>
+                            <img src="imagens/banner-aula2.png" alt="Ecolocalização">
+                        </div>
+                        <div class="project-body">
+                            <h3 class="project-title">Simulação de Ecolocalização de Morcegos</h3>
+                            <p class="project-desc">
+                                Unindo Física e Zoologia, o protótipo reproduziu o mecanismo biológico de orientação por biossonar através de transdutores ultrassônicos e respostas táteis por vibração para navegação assistiva de pessoas com deficiência visual.
+                            </p>
+                            <div class="article-meta" style="margin-top: auto;">
+                                <span class="article-tag">Biofísica</span>
+                                <span class="article-tag">Ultrassom</span>
+                                <span class="article-tag">EREBIO</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Projeto 9: Bioplástico de Celulose Bacteriana -->
+                    <div class="project-card">
+                        <div class="project-img-wrapper">
+                            <span class="project-badge-top"><i class="fa-solid fa-seedling"></i> Biotecnologia &amp; Sustentabilidade</span>
+                            <img src="imagens/banner-aula3.png" alt="Bioplásticos no Ensino Médio">
+                        </div>
+                        <div class="project-body">
+                            <h3 class="project-title">Síntese de Bioplástico por Celulose Bacteriana</h3>
+                            <p class="project-desc">
+                                Iniciação científica realizada com estudantes do Ensino Médio cultivando colônias simbióticas de bactérias e leveduras para produzir membranas de celulose pura e biodegradável, testando resistência mecânica como alternativa a plásticos fósseis.
+                            </p>
+                            <div class="article-meta" style="margin-top: auto;">
+                                <span class="article-tag">Biotecnologia</span>
+                                <span class="article-tag">Sustentabilidade</span>
+                                <span class="article-tag">SE - USP</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CTA -->
+        <section class="cta-section">
+            <div class="container">
+                <h2 style="font-size: 2.2rem; margin-bottom: 1rem;">Gostaria de Levar Essas Práticas para a Sua Instituição?</h2>
+                <p style="color: var(--text-muted); margin-bottom: 2rem; max-width: 620px; margin-left: auto; margin-right: auto;">
+                    Ofereço consultoria em implantação de laboratórios maker, formação de professores em cultura maker e palestras inspiradoras sobre educação investigativa.
+                </p>
+                <a href="contato.html" class="btn btn-primary">Agendar uma Conversa <i class="fa-solid fa-arrow-right"></i></a>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="container footer-content">
+            <div class="footer-logo">
+                Prof. Rodnil <span>Lisbôa</span>
+            </div>
+            <p class="footer-text">
+                Doutorando e Mestre (UFABC). Docente no Centro Universitário FECAP e no Colégio FECAP, Coordenador-Geral do Desafio Maker FECAP e Pesquisador Colaborador na ESPM. Mais de 17 anos dedicados à educação transformadora e à divulgação científica para mais de 77 mil pessoas.
+            </p>
+            <div class="social-pills" style="margin-bottom: 2rem;">
+                <a href="https://www.tiktok.com/@professorrodnil" target="_blank" rel="noopener" class="social-pill">
+                    <i class="fa-brands fa-tiktok"></i> TikTok (41,8k+)
+                </a>
+                <a href="https://www.instagram.com/professorrodnil/" target="_blank" rel="noopener" class="social-pill">
+                    <i class="fa-brands fa-instagram" style="color: #e1306c;"></i> Instagram (26k+)
+                </a>
+                <a href="https://www.youtube.com/@cienciamakers" target="_blank" rel="noopener" class="social-pill">
+                    <i class="fa-brands fa-youtube" style="color: #ef4444;"></i> YouTube (10k+)
+                </a>
+                <a href="https://lattes.cnpq.br/2960621805324008" target="_blank" rel="noopener" class="social-pill" style="border-color: #004a80;">
+                    <i class="fa-solid fa-id-card" style="color: #004a80;"></i> Lattes CNPq
+                </a>
+                <a href="curriculo-lattes-rodnil.pdf" target="_blank" class="social-pill" style="border-color: #ef4444;">
+                    <i class="fa-solid fa-file-pdf" style="color: #ef4444;"></i> Lattes (PDF)
+                </a>
+                <a href="https://orcid.org/0009-0008-8548-0520" target="_blank" rel="noopener" class="social-pill">
+                    <i class="fa-brands fa-orcid" style="color: #a6ce39;"></i> ORCID
+                </a>
+                <a href="https://github.com/RodnilLisboa" target="_blank" rel="noopener" class="social-pill">
+                    <i class="fa-brands fa-github"></i> GitHub
+                </a>
+                <a href="https://cienciamakers.com.br/" target="_blank" rel="noopener" class="social-pill">
+                    <i class="fa-solid fa-flask-vial" style="color: var(--primary);"></i> Ciência Makers
+                </a>
+            </div>
+            <div class="footer-links">
+                <a href="index.html" class="footer-link">Início</a>
+                <a href="sobre.html" class="footer-link">Sobre & Trajetória</a>
+                <a href="publicacoes.html" class="footer-link">Publicações</a>
+                <a href="projetos.html" class="footer-link">Projetos Maker</a>
+                <a href="palestras.html" class="footer-link">Palestras & Mídia</a>
+                <a href="contato.html" class="footer-link">Contato</a>
+            </div>
+            <p class="footer-copy">
+                &copy; 2026 Prof. Rodnil da Silva Moreira Lisbôa. Currículo Lattes CNPq ID: 2960621805324008. Todos os direitos reservados.
+            </p>
+        </div>
+    </footer>
+    <script src="main.js"></script>
+</body>
+</html>

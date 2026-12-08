@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Palestras &amp; Mídia | Prof. Rodnil Lisbôa</title>
+    <meta name="description" content="Participações em podcasts, entrevistas sobre educação, palestras em congressos científicos, IA na educação e divulgação científica pelo Prof. Rodnil Lisbôa.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>try{var t=localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="header">
+        <div class="container nav-container">
+            <a href="index.html" class="logo">
+                <img src="imagens/perfil.jpg" alt="Prof. Rodnil Lisbôa" class="logo-avatar">
+                <span class="brand-name">Prof. Rodnil <span>Lisbôa</span></span>
+            </a>
+            
+            <nav class="nav-links" id="nav-links">
+                <a href="index.html" class="nav-link">Início</a>
+                <a href="sobre.html" class="nav-link">Sobre & Trajetória</a>
+                <a href="publicacoes.html" class="nav-link">Publicações & Artigos</a>
+                <a href="projetos.html" class="nav-link">Projetos Maker</a>
+                <a href="palestras.html" class="nav-link active">Palestras & Mídia</a>
+                <a href="contato.html" class="nav-link">Contato</a>
+            </nav>
+
+            <div class="header-right">
+                <div class="theme-switch" id="theme-toggle" title="Alternar modo claro / escuro">
+                    <i class="fa-solid fa-moon"></i>
+                </div>
+                <button class="mobile-toggle" id="mobile-toggle" aria-label="Abrir menu de navegação">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- Hero Mini -->
+        <section class="hero-mini">
+            <div class="container">
+                <span class="hero-badge"><i class="fa-solid fa-microphone-lines"></i> Comunicação &amp; Extensão</span>
+                <h1 class="hero-title">Palestras, Mídia &amp; Entrevistas</h1>
+                <p class="hero-description">
+                    Compartilhando reflexões pedagógicas, metodologias ativas, inteligência artificial e a paixão pela ciência em conferências, podcasts e canais de divulgação.
+                </p>
+            </div>
+        </section>
+
+        <!-- Spotlight Card com Foto da Apresentação / TED -->
+        <section style="padding-top: 1.5rem; padding-bottom: 3.5rem;">
+            <div class="container">
+                <div class="spotlight-card">
+                    <div class="spotlight-img-wrap">
+                        <img src="imagens/ted.jpg" alt="Prof. Rodnil em apresentação e palestras" class="spotlight-img">
+                    </div>
+                    <div style="padding: 2.2rem 2rem 2.2rem 0;">
+                        <span class="section-tag">Conferencista &amp; Educador</span>
+                        <h2 style="font-size: 1.9rem; margin-bottom: 0.8rem; color: var(--text);">O Professor nos Palcos e Debates</h2>
+                        <p style="color: var(--text-muted); font-size: 1.02rem; line-height: 1.7; margin-bottom: 1.4rem;">
+                            Comunicação envolvente, didática dinâmica e fundamentação teórica sólida em palestras magnas para congressos, semanas pedagógicas, feiras de inovação e encontros de capacitação docente em instituições por todo o Brasil.
+                        </p>
+                        <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+                            <a href="contato.html" class="btn btn-primary">
+                                <i class="fa-solid fa-calendar-check"></i> Convidar para Palestra
+                            </a>
+                            <a href="https://www.youtube.com/watch?v=bckpKOn6olc" target="_blank" rel="noopener" class="btn btn-outline">
+                                <i class="fa-brands fa-youtube" style="color: #ef4444;"></i> Assistir no FECAP POD.TECH
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Seção Mídia & Podcasts -->
+        <section style="padding-top: 0;">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-tag">Mídia &amp; Conteúdo Audiovisual</span>
+                    <h2 class="section-title">Participações em Destaque</h2>
+                    <p class="section-subtitle">Conversas enriquecedoras sobre tecnologia educacional, cultura maker e preparação acadêmica.</p>
+                </div>
+
+                <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));">
+                    <!-- FECAP POD.TECH -->
+                    <div class="card" style="border-top: 4px solid var(--primary);">
+                        <div class="card-icon" style="background: rgba(37, 99, 235, 0.15); color: var(--primary);">
+                            <i class="fa-solid fa-podcast"></i>
+                        </div>
+                        <span style="font-size: 0.78rem; font-weight: 700; color: var(--primary); text-transform: uppercase;">Podcast Oficial FECAP</span>
+                        <h3 class="card-title" style="margin-top: 0.4rem;">FECAP POD.TECH — O Desafio Maker</h3>
+                        <p class="card-text">
+                            Participação no podcast institucional da FECAP debatendo como os desafios maker e as maratonas de prototipagem estimulam a criatividade, o trabalho em equipe e a resolução de problemas complexos no ensino superior e técnico.
+                        </p>
+                        <div style="margin-top: auto; padding-top: 1.2rem;">
+                            <a href="https://www.youtube.com/watch?v=bckpKOn6olc" target="_blank" rel="noopener" class="btn btn-outline btn-sm">
+                                <i class="fa-brands fa-youtube" style="color: #ff0000;"></i> Assistir no YouTube
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Revista Acrítica -->
+                    <div class="card" style="border-top: 4px solid var(--secondary);">
+                        <div class="card-icon" style="background: rgba(99, 102, 241, 0.15); color: var(--secondary);">
+                            <i class="fa-solid fa-newspaper"></i>
+                        </div>
+                        <span style="font-size: 0.78rem; font-weight: 700; color: var(--secondary); text-transform: uppercase;">Imprensa &amp; Orientação</span>
+                        <h3 class="card-title" style="margin-top: 0.4rem;">Entrevista para a Revista Acrítica</h3>
+                        <p class="card-text">
+                            "Professor dá dicas para se sair bem na Fuvest": orientações estratégicas para vestibulandos, abordando gerenciamento de tempo, interpretação de fenômenos físicos no cotidiano e autocuidado emocional durante a rotina de estudos.
+                        </p>
+                        <div style="margin-top: auto; padding-top: 1.2rem;">
+                            <a href="https://www.acritica.net/educacao/professor-da-dicas-para-se-sair-bem-na-fuvest/179238/" target="_blank" rel="noopener" class="btn btn-outline btn-sm">
+                                <i class="fa-solid fa-arrow-up-right-from-square"></i> Ler Entrevista
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Colégio Mary Ward -->
+                    <div class="card" style="border-top: 4px solid var(--accent);">
+                        <div class="card-icon" style="background: rgba(245, 158, 11, 0.15); color: var(--accent);">
+                            <i class="fa-solid fa-chalkboard-user"></i>
+                        </div>
+                        <span style="font-size: 0.78rem; font-weight: 700; color: var(--accent); text-transform: uppercase;">Comunicação Pedagógica</span>
+                        <h3 class="card-title" style="margin-top: 0.4rem;">Enfrentando o 'Vilão': A Física no Ensino Médio</h3>
+                        <p class="card-text">
+                            Artigo e entrevista desmistificando o receio histórico que estudantes sentem da Física, demonstrando como a experimentação prática, a contextualização histórica e o acolhimento docente mudam essa percepção.
+                        </p>
+                        <div style="margin-top: auto; padding-top: 1.2rem;">
+                            <a href="https://www.colegiomaryward.com.br/pdf/2017/Diversos/fisica.pdf" target="_blank" rel="noopener" class="btn btn-outline btn-sm">
+                                <i class="fa-solid fa-file-pdf" style="color: #ef4444;"></i> Acessar Documento
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Palestras em Congressos e Fóruns (Lattes 2026/2025) -->
+        <section style="background: rgba(37, 99, 235, 0.02); border-top: 1px solid var(--border);">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-tag">Congressos &amp; Conferências Recentes</span>
+                    <h2 class="section-title">Palestras e Apresentações Acadêmicas</h2>
+                    <p class="section-subtitle">Apresentações registradas na Plataforma Lattes sobre inteligência artificial, robótica e pedagogia maker.</p>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 1.5rem; max-width: 880px; margin: 0 auto;">
+                    <!-- Global Game Jam 2026 -->
+                    <div class="card" style="padding: 1.8rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.4rem;">
+                            <h3 style="font-size: 1.25rem; color: var(--text);">Apresentação do Evento - Global Game Jam Next</h3>
+                            <span class="timeline-year">Global Game Jam · 2026</span>
+                        </div>
+                        <p style="color: var(--text-muted); font-size: 0.95rem; line-height: 1.6;">
+                            Palestra de abertura orientando jovens desenvolvedores sobre narrativa, física computacional, design de mecânicas e impacto social de jogos digitais educativos.
+                        </p>
+                    </div>
+
+                    <!-- CoBICET 2026: IA Agêntica -->
+                    <div class="card" style="padding: 1.8rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.4rem;">
+                            <h3 style="font-size: 1.25rem; color: var(--text);">Inteligência Artificial Agêntica na Educação &amp; Google Antigravity</h3>
+                            <span class="timeline-year">VII CoBICET · 2026</span>
+                        </div>
+                        <p style="color: var(--text-muted); font-size: 0.95rem; line-height: 1.6;">
+                            Comunicação científica sobre o uso de agentes autônomos de IA e da plataforma Google Antigravity para desenvolvimento de simulações físicas e experiências interativas ultrarrápidas no ensino de ciências.
+                        </p>
+                    </div>
+
+                    <!-- ENOPEM 2026: Sistemas Multiagente -->
+                    <div class="card" style="padding: 1.8rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.4rem;">
+                            <h3 style="font-size: 1.25rem; color: var(--text);">Coletivos de Seres-Humanos-com-Agentes-de-IA na Matemática</h3>
+                            <span class="timeline-year">VII ENOPEM · 2026</span>
+                        </div>
+                        <p style="color: var(--text-muted); font-size: 0.95rem; line-height: 1.6;">
+                            Apresentação de trabalho sobre o novo paradigma de colaboração híbrida entre estudantes e sistemas multiagente de inteligência artificial na redescoberta de conceitos matemáticos fundamentais.
+                        </p>
+                    </div>
+
+                    <!-- Fórum STHEM Brasil -->
+                    <div class="card" style="padding: 1.8rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.4rem;">
+                            <h3 style="font-size: 1.25rem; color: var(--text);">Uma Revolução das Disciplinas STHEM com Aprendizagem Ativa</h3>
+                            <span class="timeline-year">Fórum STHEM Brasil</span>
+                        </div>
+                        <p style="color: var(--text-muted); font-size: 0.95rem; line-height: 1.6;">
+                            Conferência sobre a reestruturação curricular integrando Ciência, Tecnologia, Humanidades, Engenharia e Matemática com metodologias ativas e projetos no ensino superior.
+                        </p>
+                    </div>
+
+                    <!-- Semana Luminova -->
+                    <div class="card" style="padding: 1.8rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.4rem;">
+                            <h3 style="font-size: 1.25rem; color: var(--text);">Aprendendo a Aprender: Estratégias Metacognitivas e Neurociência</h3>
+                            <span class="timeline-year">Semana Luminova</span>
+                        </div>
+                        <p style="color: var(--text-muted); font-size: 0.95rem; line-height: 1.6;">
+                            Palestra formativa sobre como estudantes consolidam a memória de longo prazo, superam a curva do esquecimento de Ebbinghaus e constroem autorregulação da aprendizagem.
+                        </p>
+                    </div>
+
+                    <!-- 15° Congresso ICLOC -->
+                    <div class="card" style="padding: 1.8rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.4rem;">
+                            <h3 style="font-size: 1.25rem; color: var(--text);">Uma Nova Abordagem Para as Aulas Maker-STEAM</h3>
+                            <span class="timeline-year">15° Congresso ICLOC</span>
+                        </div>
+                        <p style="color: var(--text-muted); font-size: 0.95rem; line-height: 1.6;">
+                            Apresentação de práticas pedagógicas replicáveis de robótica e prototipagem física para centenas de gestores e educadores de todo o Brasil.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Redes de Divulgação Digital -->
+        <section>
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-tag">Comunidade Conectada</span>
+                    <h2 class="section-title">Mais de 77 Mil Pessoas Acompanhando</h2>
+                    <p class="section-subtitle">Conteúdo diário conectando curiosidades cotidianas à física, química, biologia e tecnologia de ponta.</p>
+                </div>
+
+                <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
+                    <a href="https://www.tiktok.com/@professorrodnil" target="_blank" rel="noopener" class="card" style="text-decoration: none; text-align: center; padding: 2.5rem 1.8rem;">
+                        <div style="font-size: 2.5rem; color: var(--text); margin-bottom: 1rem;"><i class="fa-brands fa-tiktok"></i></div>
+                        <h3 style="font-size: 1.4rem; margin-bottom: 0.4rem; color: var(--text);">TikTok</h3>
+                        <span style="font-size: 1.8rem; font-weight: 800; color: var(--primary); display: block; margin-bottom: 0.6rem;">41,8k+</span>
+                        <p style="color: var(--text-muted); font-size: 0.95rem;">Vídeos dinâmicos, experimentos práticos e explicações científicas diretas.</p>
+                    </a>
+
+                    <a href="https://www.instagram.com/professorrodnil/" target="_blank" rel="noopener" class="card" style="text-decoration: none; text-align: center; padding: 2.5rem 1.8rem;">
+                        <div style="font-size: 2.5rem; color: #e1306c; margin-bottom: 1rem;"><i class="fa-brands fa-instagram"></i></div>
+                        <h3 style="font-size: 1.4rem; margin-bottom: 0.4rem; color: var(--text);">Instagram</h3>
+                        <span style="font-size: 1.8rem; font-weight: 800; color: #e1306c; display: block; margin-bottom: 0.6rem;">26k+</span>
+                        <p style="color: var(--text-muted); font-size: 0.95rem;">Bastidores de aulas, dicas para vestibulares, reels e reflexões educativas.</p>
+                    </a>
+
+                    <a href="https://www.youtube.com/@cienciamakers" target="_blank" rel="noopener" class="card" style="text-decoration: none; text-align: center; padding: 2.5rem 1.8rem;">
+                        <div style="font-size: 2.5rem; color: #ef4444; margin-bottom: 1rem;"><i class="fa-brands fa-youtube"></i></div>
+                        <h3 style="font-size: 1.4rem; margin-bottom: 0.4rem; color: var(--text);">YouTube</h3>
+                        <span style="font-size: 1.8rem; font-weight: 800; color: #ef4444; display: block; margin-bottom: 0.6rem;">10.000</span>
+                        <p style="color: var(--text-muted); font-size: 0.95rem;">Vídeo-aulas, tutoriais de Arduino, simulações interativas e projetos maker.</p>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- CTA -->
+        <section class="cta-section">
+            <div class="container">
+                <h2 style="font-size: 2.2rem; margin-bottom: 1rem;">Deseja Convidar o Prof. Rodnil para o Seu Evento?</h2>
+                <p style="color: var(--text-muted); margin-bottom: 2rem; max-width: 600px; margin-left: auto; margin-right: auto;">
+                    Palestras para semanas pedagógicas, colégios, universidades, semanas de tecnologia e encontros de gestores educacionais.
+                </p>
+                <a href="contato.html" class="btn btn-primary">Solicitar Proposta de Palestra <i class="fa-solid fa-envelope"></i></a>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="container footer-content">
+            <div class="footer-logo">
+                Prof. Rodnil <span>Lisbôa</span>
+            </div>
+            <p class="footer-text">
+                Doutorando e Mestre (UFABC). Docente no Centro Universitário FECAP e no Colégio FECAP, Coordenador-Geral do Desafio Maker FECAP e Pesquisador Colaborador na ESPM. Mais de 17 anos dedicados à educação transformadora e à divulgação científica para mais de 77 mil pessoas.
+            </p>
+            <div class="social-pills" style="margin-bottom: 2rem;">
+                <a href="https://www.tiktok.com/@professorrodnil" target="_blank" rel="noopener" class="social-pill">
+                    <i class="fa-brands fa-tiktok"></i> TikTok (41,8k+)
+                </a>
+                <a href="https://www.instagram.com/professorrodnil/" target="_blank" rel="noopener" class="social-pill">
+                    <i class="fa-brands fa-instagram" style="color: #e1306c;"></i> Instagram (26k+)
+                </a>
+                <a href="https://www.youtube.com/@cienciamakers" target="_blank" rel="noopener" class="social-pill">
+                    <i class="fa-brands fa-youtube" style="color: #ef4444;"></i> YouTube (10k+)
+                </a>
+                <a href="https://lattes.cnpq.br/2960621805324008" target="_blank" rel="noopener" class="social-pill" style="border-color: #004a80;">
+                    <i class="fa-solid fa-id-card" style="color: #004a80;"></i> Lattes CNPq
+                </a>
+                <a href="curriculo-lattes-rodnil.pdf" target="_blank" class="social-pill" style="border-color: #ef4444;">
+                    <i class="fa-solid fa-file-pdf" style="color: #ef4444;"></i> Lattes (PDF)
+                </a>
+                <a href="https://orcid.org/0009-0008-8548-0520" target="_blank" rel="noopener" class="social-pill">
+                    <i class="fa-brands fa-orcid" style="color: #a6ce39;"></i> ORCID
+                </a>
+                <a href="https://github.com/RodnilLisboa" target="_blank" rel="noopener" class="social-pill">
+                    <i class="fa-brands fa-github"></i> GitHub
+                </a>
+                <a href="https://cienciamakers.com.br/" target="_blank" rel="noopener" class="social-pill">
+                    <i class="fa-solid fa-flask-vial" style="color: var(--primary);"></i> Ciência Makers
+                </a>
+            </div>
+            <div class="footer-links">
+                <a href="index.html" class="footer-link">Início</a>
+                <a href="sobre.html" class="footer-link">Sobre & Trajetória</a>
+                <a href="publicacoes.html" class="footer-link">Publicações</a>
+                <a href="projetos.html" class="footer-link">Projetos Maker</a>
+                <a href="palestras.html" class="footer-link">Palestras & Mídia</a>
+                <a href="contato.html" class="footer-link">Contato</a>
+            </div>
+            <p class="footer-copy">
+                &copy; 2026 Prof. Rodnil da Silva Moreira Lisbôa. Currículo Lattes CNPq ID: 2960621805324008. Todos os direitos reservados.
+            </p>
+        </div>
+    </footer>
+    <script src="main.js"></script>
+</body>
+</html>

@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prof. Rodnil Lisbôa | Ensino de Física, Robótica, IA & Cultura Maker</title>
+    <meta name="description" content="Site oficial do Prof. Rodnil da Silva Moreira Lisbôa — Doutorando UFABC, Docente FECAP, Pesquisador ESPM e idealizador do Ciência Makers. Divulgação científica para mais de 77 mil seguidores.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>try{var t=localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="header">
+        <div class="container nav-container">
+            <a href="index.html" class="logo">
+                <img src="imagens/perfil.jpg" alt="Prof. Rodnil Lisbôa" class="logo-avatar">
+                <span class="brand-name">Prof. Rodnil <span>Lisbôa</span></span>
+            </a>
+            
+            <nav class="nav-links" id="nav-links">
+                <a href="index.html" class="nav-link active">Início</a>
+                <a href="sobre.html" class="nav-link">Sobre & Trajetória</a>
+                <a href="publicacoes.html" class="nav-link">Publicações & Artigos</a>
+                <a href="projetos.html" class="nav-link">Projetos Maker</a>
+                <a href="palestras.html" class="nav-link">Palestras & Mídia</a>
+                <a href="contato.html" class="nav-link">Contato</a>
+            </nav>
+
+            <div class="header-right">
+                <div class="theme-switch" id="theme-toggle" title="Alternar modo claro / escuro">
+                    <i class="fa-solid fa-moon"></i>
+                </div>
+                <button class="mobile-toggle" id="mobile-toggle" aria-label="Abrir menu de navegação">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- Hero Banner Carrossel -->
+        <section class="hero-carousel" id="hero-carousel">
+            <div class="carousel-track" id="carousel-track">
+                <!-- Slide 1 -->
+                <div class="carousel-slide active" style="background-image: url('imagens/banner-aula1.png');">
+                    <div class="carousel-overlay">
+                        <div class="carousel-content container">
+                            <span class="hero-badge"><i class="fa-solid fa-award"></i> 17+ Anos de Docência em STEM</span>
+                            <h1 class="carousel-title">Prof. Rodnil Lisbôa:<br><span>Paixão por Educar e Inovar</span></h1>
+                            <p class="carousel-desc">Professor de Física, Ciências, Robótica e Inteligência Artificial. Integrando metodologias ativas, aprendizagem mão na massa e tecnologias emergentes no ensino básico e superior.</p>
+                            <div class="carousel-actions">
+                                <a href="sobre.html" class="btn btn-primary">Minha Trajetória <i class="fa-solid fa-arrow-right"></i></a>
+                                <a href="publicacoes.html" class="btn carousel-btn-ghost">Ver Publicações <i class="fa-solid fa-book-open"></i></a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Slide 2 -->
+                <div class="carousel-slide" style="background-image: url('imagens/banner-aula2.png');">
+                    <div class="carousel-overlay">
+                        <div class="carousel-content container">
+                            <span class="hero-badge"><i class="fa-solid fa-graduation-cap"></i> Doutorado &amp; Pesquisa UFABC</span>
+                            <h1 class="carousel-title">Cultura Maker &amp;<br><span>Engajamento Estudantil</span></h1>
+                            <p class="carousel-desc">Pesquisador no PPG em Ensino e História das Ciências e da Matemática (UFABC), investigando os impactos multidimensionais das práticas maker no engajamento dos alunos em Ciências da Natureza.</p>
+                            <div class="carousel-actions">
+                                <a href="projetos.html" class="btn btn-primary">Projetos Maker <i class="fa-solid fa-shapes"></i></a>
+                                <a href="sobre.html" class="btn carousel-btn-ghost">Linha de Pesquisa <i class="fa-solid fa-magnifying-glass-chart"></i></a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Slide 3 -->
+                <div class="carousel-slide" style="background-image: url('imagens/banner-aula3.png');">
+                    <div class="carousel-overlay">
+                        <div class="carousel-content container">
+                            <span class="hero-badge"><i class="fa-solid fa-laptop-code"></i> Ensino Superior &amp; Desafio Maker</span>
+                            <h1 class="carousel-title">Sistemas Embarcados,<br><span>IoT &amp; IA Aplicada</span></h1>
+                            <p class="carousel-desc">Docente no Centro Universitário FECAP, Coordenador-Geral do Desafio Maker e Pesquisador Colaborador na ESPM. Formando novas gerações com pensamento crítico e inovação.</p>
+                            <div class="carousel-actions">
+                                <a href="sobre.html" class="btn btn-primary">Atuação Docente <i class="fa-solid fa-chalkboard-user"></i></a>
+                                <a href="palestras.html" class="btn carousel-btn-ghost">Palestras &amp; Mídia <i class="fa-solid fa-podcast"></i></a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Slide 4 -->
+                <div class="carousel-slide" style="background-image: url('imagens/banner-aula4.png');">
+                    <div class="carousel-overlay">
+                        <div class="carousel-content container">
+                            <span class="hero-badge"><i class="fa-solid fa-users"></i> Divulgação Científica</span>
+                            <h1 class="carousel-title">Mais de 77k Pessoas<br><span>Conectadas à Ciência</span></h1>
+                            <p class="carousel-desc">Desmistificando a física e a tecnologia: 41,8 mil no TikTok, 26 mil no Instagram (@professorrodnil) e 10 mil no YouTube (@cienciamakers). Conteúdo diário e de alto rigor pedagógico.</p>
+                            <div class="carousel-actions">
+                                <a href="https://www.tiktok.com/@professorrodnil" target="_blank" rel="noopener" class="btn btn-primary"><i class="fa-brands fa-tiktok"></i> TikTok (41,8k+)</a>
+                                <a href="https://www.instagram.com/professorrodnil/" target="_blank" rel="noopener" class="btn carousel-btn-ghost"><i class="fa-brands fa-instagram"></i> Instagram (26k+)</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Setas de Navegação -->
+            <button class="carousel-arrow carousel-prev" id="carousel-prev" aria-label="Slide anterior">
+                <i class="fa-solid fa-chevron-left"></i>
+            </button>
+            <button class="carousel-arrow carousel-next" id="carousel-next" aria-label="Próximo slide">
+                <i class="fa-solid fa-chevron-right"></i>
+            </button>
+
+            <!-- Dots Indicadores -->
+            <div class="carousel-dots" id="carousel-dots">
+                <button class="carousel-dot active" data-index="0" aria-label="Slide 1"></button>
+                <button class="carousel-dot" data-index="1" aria-label="Slide 2"></button>
+                <button class="carousel-dot" data-index="2" aria-label="Slide 3"></button>
+                <button class="carousel-dot" data-index="3" aria-label="Slide 4"></button>
+            </div>
+
+            <!-- Barra de Progresso -->
+            <div class="carousel-progress">
+                <div class="carousel-progress-bar" id="carousel-progress-bar"></div>
+            </div>
+        </section>
+
+        <!-- Seção de Apresentação do Professor com FOTO -->
+        <section style="padding-top: 4rem; padding-bottom: 3rem;">
+            <div class="container">
+                <div class="profile-intro-card">
+                    <!-- Foto em Destaque com Moldura Gradiente -->
+                    <div class="profile-photo-container">
+                        <div class="profile-photo-wrapper">
+                            <img src="imagens/perfil.jpg" alt="Professor Rodnil da Silva Moreira Lisbôa" class="profile-photo">
+                            <span class="profile-photo-badge"><i class="fa-solid fa-check"></i> Professor Rodnil</span>
+                        </div>
+                        <div style="margin-top: 1.4rem; text-align: center;">
+                            <span style="font-size: 0.88rem; font-weight: 700; color: var(--text); display: block;">Docente FECAP (Faculdade &amp; Colégio)</span>
+                            <span style="font-size: 0.82rem; color: var(--primary); font-weight: 600; display: block;">Doutorando UFABC &amp; Pesquisador ESPM</span>
+                        </div>
+                    </div>
+
+                    <!-- Conteúdo do Perfil -->
+                    <div class="profile-intro-content">
+                        <span class="section-tag">Conheça o Educador</span>
+                        <h2 style="font-size: 2.2rem; margin-bottom: 0.8rem; color: var(--text);">Prof. Rodnil da Silva Moreira Lisbôa</h2>
+                        <p style="font-size: 1.05rem; line-height: 1.7; color: var(--text-muted); margin-bottom: 1.2rem;">
+                            Educador, físico e pesquisador com mais de 17 anos dedicados à área de STEM no ensino básico e superior. Doutorando e Mestre pela Universidade Federal do ABC (UFABC), docente no Centro Universitário FECAP e no Colégio FECAP e Coordenador-Geral do <strong>Desafio Maker FECAP</strong>.
+                        </p>
+                        
+                        <!-- Citação em Destaque -->
+                        <div style="background: rgba(37, 99, 235, 0.06); border-left: 4px solid var(--primary); padding: 1.1rem 1.4rem; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; margin-bottom: 1.6rem;">
+                            <p style="font-family: 'Outfit', sans-serif; font-size: 1.12rem; font-weight: 600; color: var(--text); line-height: 1.5; margin: 0;">
+                                "Existe um motivo para o meu nome aparecer como 'professor' em todas as redes sociais: eu simplesmente adoro ser professor. Tenho outros títulos, mas considero este o mais importante!"
+                            </p>
+                        </div>
+
+                        <div class="carousel-actions" style="margin-top: 0.5rem;">
+                            <a href="sobre.html" class="btn btn-primary">Biografia &amp; Trajetória <i class="fa-solid fa-arrow-right"></i></a>
+                            <a href="publicacoes.html" class="btn btn-outline">Produção Científica (Lattes) <i class="fa-solid fa-book-open"></i></a>
+                            <a href="curriculo-lattes-rodnil.pdf" target="_blank" class="btn carousel-btn-ghost" style="border-color: #004a80; color: var(--text);">
+                                <i class="fa-solid fa-file-pdf" style="color: #ef4444;"></i> Baixar Lattes (PDF)
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Métricas de Impacto -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-number">17+</div>
+                        <div class="stat-label">Anos de Docência em STEM</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">40+</div>
+                        <div class="stat-label">Artigos &amp; Produções Científicas</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">77k+</div>
+                        <div class="stat-label">Comunidade de Divulgação Científica</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">50+</div>
+                        <div class="stat-label">Projetos Maker &amp; Inovações com Alunos</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Pilares de Atuação -->
+        <section id="pilares">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-tag">Pilares de Ensino &amp; Pesquisa</span>
+                    <h2 class="section-title">Como Transformo a Sala de Aula</h2>
+                    <p class="section-subtitle">A pedagogia maker não é apenas sobre ferramentas, mas sobre capacitar o estudante a fazer perguntas, formular hipóteses e construir soluções para problemas reais.</p>
+                </div>
+
+                <div class="grid">
+                    <div class="card">
+                        <div class="card-icon"><i class="fa-solid fa-hands-holding-child"></i></div>
+                        <h3 class="card-title">Aprendizagem Ativa &amp; PBL</h3>
+                        <p class="card-text">
+                            O aluno no centro do processo investigativo. Por meio da Aprendizagem Baseada em Problemas (PBL), os estudantes saem da passividade teórica para idealizar protótipos funcionais que resolvem desafios concretos da sociedade.
+                        </p>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-icon"><i class="fa-solid fa-robot"></i></div>
+                        <h3 class="card-title">Robótica, IoT &amp; IA Agêntica</h3>
+                        <p class="card-text">
+                            Integração de microcontroladores Arduino/ESP8266, visão computacional, sistemas multiagente e IA generativa no estudo de Física e Ciências, aproximando conceitos abstratos da fronteira tecnológica.
+                        </p>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-icon"><i class="fa-solid fa-scale-balanced"></i></div>
+                        <h3 class="card-title">Equidade &amp; Inclusão STEAM</h3>
+                        <p class="card-text">
+                            Pesquisas e ações voltadas ao incentivo e protagonismo de mulheres em cursos de tecnologia no ensino superior, reduzindo disparidades históricas e fortalecendo a diversidade em engenharia e computação.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Produção Científica Recente em Destaque -->
+        <section style="background: rgba(37, 99, 235, 0.02); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-tag">Produção Acadêmica Registrada</span>
+                    <h2 class="section-title">Publicações em Destaque</h2>
+                    <p class="section-subtitle">Artigos em periódicos indexados, simpósios internacionais e conferências de vanguarda tecnológica.</p>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 1.5rem; max-width: 960px; margin: 0 auto;">
+                    <!-- Artigo 1: UFRGS 2026 -->
+                    <div class="article-card">
+                        <div class="article-journal">
+                            <i class="fa-solid fa-book-open"></i> Experiências em Ensino de Ciências (UFRGS) · v. 21, p. 380-395 (2026)
+                        </div>
+                        <h3 class="article-title">
+                            Aprendizagem de Reflexão Sonora com Arduino por Meio da Construção e Investigação de um Protótipo Ultrassônico em Ambiente Maker
+                        </h3>
+                        <p class="article-authors">
+                            <i class="fa-solid fa-user-pen" style="color: var(--primary);"></i> Rodnil da Silva Moreira Lisbôa &amp; João Francisco Trencher Martins
+                        </p>
+                        <p class="article-abstract">
+                            Investigação pedagógica sobre como a construção de protótipos de medição de ondas sonoras e cálculo da velocidade do som com microcontroladores potencializa a compreensão fenomenológica dos estudantes.
+                        </p>
+                        <div class="article-meta">
+                            <span class="article-tag">Acústica</span>
+                            <span class="article-tag">Arduino</span>
+                            <span class="article-tag">Cultura Maker</span>
+                            <span class="article-tag">2026</span>
+                        </div>
+                        <div class="article-footer">
+                            <span class="article-doi">Revista Qualis / UFRGS</span>
+                            <a href="publicacoes.html" class="article-btn">
+                                Ver Detalhes <i class="fa-solid fa-arrow-right"></i>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Artigo 2: CECIERJ 2025 -->
+                    <div class="article-card">
+                        <div class="article-journal">
+                            <i class="fa-solid fa-book-open"></i> Revista Educação Pública — CECIERJ · v. 4, n. 3 (2025)
+                        </div>
+                        <h3 class="article-title">
+                            Relato de Experiência Sobre o Impacto de um Programa de Incentivo à Participação Feminina em Cursos de Tecnologia no Ensino Superior
+                        </h3>
+                        <p class="article-authors">
+                            <i class="fa-solid fa-user-pen" style="color: var(--primary);"></i> Rodnil da Silva Moreira Lisbôa &amp; João Francisco Trencher Martins
+                        </p>
+                        <p class="article-abstract">
+                            Análise de política institucional de bolsas integrais para mulheres em tecnologia em São Paulo, atingindo mais de 20% de participação feminina e superando a média nacional com alto protagonismo discente.
+                        </p>
+                        <div class="article-meta">
+                            <span class="article-tag">Equidade de Gênero</span>
+                            <span class="article-tag">Ensino Superior</span>
+                            <span class="article-tag">Tecnologia</span>
+                            <span class="article-tag">2025</span>
+                        </div>
+                        <div class="article-footer">
+                            <span class="article-doi">DOI: 10.18264/repdcec.v4i3.386</span>
+                            <a href="https://educacaopublica.cecierj.edu.br/divulgacao-cientifica/index.php/educacaopublica/article/view/386" target="_blank" rel="noopener" class="article-btn">
+                                Ler Artigo Completo <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Artigo 3: NASA GLOBE 2025 -->
+                    <div class="article-card">
+                        <div class="article-journal">
+                            <i class="fa-solid fa-earth-americas"></i> NASA GLOBE Program International Virtual Science Symposium (2025)
+                        </div>
+                        <h3 class="article-title">
+                            Investigating Surface Temperature Anomalies in Urban Areas Using Satellite and In-Situ Data
+                        </h3>
+                        <p class="article-authors">
+                            <i class="fa-solid fa-user-pen" style="color: var(--primary);"></i> Rodnil da Silva Moreira Lisbôa &amp; João Francisco Trencher Martins
+                        </p>
+                        <p class="article-abstract">
+                            Pesquisa internacional investigando anomalias térmicas e ilhas de calor urbanas através do cruzamento de sensores de temperatura de solo in-situ e medições radiométricas por satélite.
+                        </p>
+                        <div class="article-meta">
+                            <span class="article-tag">NASA GLOBE</span>
+                            <span class="article-tag">Sensoriamento Remoto</span>
+                            <span class="article-tag">Geoinformação</span>
+                            <span class="article-tag">2025</span>
+                        </div>
+                        <div class="article-footer">
+                            <span class="article-doi">NASA GLOBE Symposium</span>
+                            <a href="publicacoes.html" class="article-btn">
+                                Ver na Página de Publicações <i class="fa-solid fa-arrow-right"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="text-align: center; margin-top: 2.5rem; display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap;">
+                    <a href="publicacoes.html" class="btn btn-outline">
+                        Explorar Todas as 40+ Publicações no Lattes <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+                    <a href="curriculo-lattes-rodnil.pdf" target="_blank" class="btn btn-primary">
+                        <i class="fa-solid fa-file-pdf"></i> Baixar Lattes Completo (PDF)
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Destaque: O Ecossistema Ciência Makers -->
+        <section>
+            <div class="container">
+                <div class="card feature-panel" style="padding: 3rem; background: radial-gradient(circle at 90% 20%, rgba(37, 99, 235, 0.12) 0%, var(--card-bg) 70%); border: 1.5px solid rgba(37, 99, 235, 0.3);">
+                    <div style="display: flex; flex-direction: column; gap: 1.2rem; max-width: 800px;">
+                        <span class="hero-badge" style="width: fit-content;"><i class="fa-solid fa-atom"></i> Projeto Autoral</span>
+                        <h2 style="font-size: 2.2rem; margin: 0;">Portal Ciência Makers</h2>
+                        <p style="color: var(--text-muted); font-size: 1.05rem; line-height: 1.7;">
+                            Idealizado pelo Prof. Rodnil, o <strong>Ciência Makers</strong> reúne laboratórios virtuais de física quântica e nuclear, simulações interativas (Modelo de Bohr, Fenda Dupla, Reator Nuclear, Biogeografia de Ilhas), projetos maker práticos, guias com código para Arduino e jogos educativos desenvolvidos para transformar a aprendizagem científica.
+                        </p>
+                        <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 0.5rem;">
+                            <a href="https://cienciamakers.com.br/" target="_blank" rel="noopener" class="btn btn-primary">
+                                Acessar Ciência Makers <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                            </a>
+                            <a href="projetos.html" class="btn btn-outline">
+                                Ver Projetos Desenvolvidos <i class="fa-solid fa-list-check"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CTA Section -->
+        <section class="cta-section">
+            <div class="container">
+                <div class="section-header" style="margin-bottom: 2rem;">
+                    <h2 class="section-title">Vamos Construir o Futuro da Educação Juntos?</h2>
+                    <p class="section-subtitle">Disponível para palestras, workshops formativos para professores, consultorias em implantação de laboratórios maker e colaborações em pesquisas acadêmicas.</p>
+                </div>
+                <div style="display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap;">
+                    <a href="contato.html" class="btn btn-primary">
+                        <i class="fa-solid fa-envelope"></i> Falar com o Professor
+                    </a>
+                    <a href="https://www.tiktok.com/@professorrodnil" target="_blank" rel="noopener" class="btn btn-outline">
+                        <i class="fa-brands fa-tiktok"></i> TikTok (41,8k+)
+                    </a>
+                    <a href="https://www.instagram.com/professorrodnil/" target="_blank" rel="noopener" class="btn btn-outline">
+                        <i class="fa-brands fa-instagram"></i> Instagram (26k+)
+                    </a>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="container footer-content">
+            <div class="footer-logo">
+                Prof. Rodnil <span>Lisbôa</span>
+            </div>
+            <p class="footer-text">
+                Doutorando e Mestre (UFABC). Docente no Centro Universitário FECAP e no Colégio FECAP, Coordenador-Geral do Desafio Maker FECAP e Pesquisador Colaborador na ESPM. Mais de 17 anos dedicados à educação transformadora e à divulgação científica para mais de 77 mil pessoas.
+            </p>
+            <div class="social-pills" style="margin-bottom: 2rem;">
+                <a href="https://www.tiktok.com/@professorrodnil" target="_blank" rel="noopener" class="social-pill">
+                    <i class="fa-brands fa-tiktok"></i> TikTok (41,8k+)
+                </a>
+                <a href="https://www.instagram.com/professorrodnil/" target="_blank" rel="noopener" class="social-pill">
+                    <i class="fa-brands fa-instagram" style="color: #e1306c;"></i> Instagram (26k+)
+                </a>
+                <a href="https://www.youtube.com/@cienciamakers" target="_blank" rel="noopener" class="social-pill">
+                    <i class="fa-brands fa-youtube" style="color: #ef4444;"></i> YouTube (10k+)
+                </a>
+                <a href="https://lattes.cnpq.br/2960621805324008" target="_blank" rel="noopener" class="social-pill" style="border-color: #004a80;">
+                    <i class="fa-solid fa-id-card" style="color: #004a80;"></i> Lattes CNPq
+                </a>
+                <a href="curriculo-lattes-rodnil.pdf" target="_blank" class="social-pill" style="border-color: #ef4444;">
+                    <i class="fa-solid fa-file-pdf" style="color: #ef4444;"></i> Lattes (PDF)
+                </a>
+                <a href="https://orcid.org/0009-0008-8548-0520" target="_blank" rel="noopener" class="social-pill">
+                    <i class="fa-brands fa-orcid" style="color: #a6ce39;"></i> ORCID
+                </a>
+                <a href="https://github.com/RodnilLisboa" target="_blank" rel="noopener" class="social-pill">
+                    <i class="fa-brands fa-github"></i> GitHub
+                </a>
+                <a href="https://cienciamakers.com.br/" target="_blank" rel="noopener" class="social-pill">
+                    <i class="fa-solid fa-flask-vial" style="color: var(--primary);"></i> Ciência Makers
+                </a>
+            </div>
+            <div class="footer-links">
+                <a href="index.html" class="footer-link">Início</a>
+                <a href="sobre.html" class="footer-link">Sobre & Trajetória</a>
+                <a href="publicacoes.html" class="footer-link">Publicações</a>
+                <a href="projetos.html" class="footer-link">Projetos Maker</a>
+                <a href="palestras.html" class="footer-link">Palestras & Mídia</a>
+                <a href="contato.html" class="footer-link">Contato</a>
+            </div>
+            <p class="footer-copy">
+                &copy; 2026 Prof. Rodnil da Silva Moreira Lisbôa. Currículo Lattes CNPq ID: 2960621805324008. Todos os direitos reservados.
+            </p>
+        </div>
+    </footer>
+    <script src="main.js"></script>
+</body>
+</html>

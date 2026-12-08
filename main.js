@@ -1,0 +1,318 @@
+// ==========================================================================
+// Site Oficial do Prof. Rodnil Lisbôa - Main JavaScript
+// ==========================================================================
+
+// E-mail que recebe as mensagens do formulário de contato.
+// Troque aqui se quiser usar outro endereço.
+const CONTACT_EMAIL = 'rodnil.lisboa@fecap.br';
+
+document.addEventListener('DOMContentLoaded', () => {
+    const html = document.documentElement;
+    const body = document.body;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // ----------------------------------------------------------------------
+    // 1. Tema claro / escuro (salvo no navegador; na primeira visita segue o sistema)
+    // ----------------------------------------------------------------------
+    const themeToggle = document.getElementById('theme-toggle');
+    const themeIcon = themeToggle ? themeToggle.querySelector('i') : null;
+
+    function storedTheme() {
+        try { return localStorage.getItem('theme'); } catch (e) { return null; }
+    }
+
+    const initialTheme = storedTheme() || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    html.setAttribute('data-theme', initialTheme);
+    updateThemeIcon(initialTheme);
+
+    if (themeToggle) {
+        themeToggle.setAttribute('role', 'button');
+        themeToggle.setAttribute('tabindex', '0');
+        themeToggle.setAttribute('aria-label', 'Alternar modo claro ou escuro');
+        const toggleTheme = () => {
+            const newTheme = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', newTheme);
+            try { localStorage.setItem('theme', newTheme); } catch (e) { /* sem armazenamento */ }
+            updateThemeIcon(newTheme);
+        };
+        themeToggle.addEventListener('click', toggleTheme);
+        themeToggle.addEventListener('keydown', e => {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleTheme(); }
+        });
+    }
+
+    function updateThemeIcon(theme) {
+        if (!themeIcon) return;
+        themeIcon.classList.toggle('fa-sun', theme === 'dark');
+        themeIcon.classList.toggle('fa-moon', theme !== 'dark');
+    }
+
+    // ----------------------------------------------------------------------
+    // 2. Menu mobile
+    // ----------------------------------------------------------------------
+    const mobileToggle = document.getElementById('mobile-toggle');
+    const navLinks = document.getElementById('nav-links');
+
+    function setMenu(open) {
+        if (!navLinks || !mobileToggle) return;
+        navLinks.classList.toggle('mobile-open', open);
+        mobileToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        const icon = mobileToggle.querySelector('i');
+        if (icon) {
+            icon.classList.toggle('fa-xmark', open);
+            icon.classList.toggle('fa-bars', !open);
+        }
+    }
+
+    if (mobileToggle && navLinks) {
+        mobileToggle.addEventListener('click', () => setMenu(!navLinks.classList.contains('mobile-open')));
+        navLinks.querySelectorAll('.nav-link').forEach(link => link.addEventListener('click', () => setMenu(false)));
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
+        document.addEventListener('click', e => {
+            if (navLinks.classList.contains('mobile-open') && !navLinks.contains(e.target) && !mobileToggle.contains(e.target)) setMenu(false);
+        });
+    }
+
+    // ----------------------------------------------------------------------
+    // 3. Header que muda ao rolar + barra de leitura + botão "voltar ao topo"
+    // ----------------------------------------------------------------------
+    const header = document.querySelector('.header');
+    const firstSection = document.querySelector('main > section');
+    if (firstSection && (firstSection.classList.contains('hero-carousel') || firstSection.classList.contains('hero-mini'))) {
+        body.classList.add('on-dark');
+    }
+
+    const progress = document.createElement('div');
+    progress.className = 'scroll-progress';
+    body.appendChild(progress);
+
+    const toTop = document.createElement('button');
+    toTop.className = 'to-top';
+    toTop.setAttribute('aria-label', 'Voltar ao topo');
+    toTop.innerHTML = '<i class="fa-solid fa-arrow-up"></i>';
+    toTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' }));
+    body.appendChild(toTop);
+
+    const timelines = document.querySelectorAll('.timeline');
+
+    let ticking = false;
+    function onScroll() {
+        const y = window.scrollY;
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        if (header) header.classList.toggle('scrolled', y > 30);
+        progress.style.transform = `scaleX(${max > 0 ? Math.min(1, y / max) : 0})`;
+        toTop.classList.toggle('show', y > window.innerHeight * 0.9);
+
+        // Trilho da linha do tempo acompanha o meio da tela
+        timelines.forEach(t => {
+            const r = t.getBoundingClientRect();
+            const mid = window.innerHeight * 0.6;
+            const pct = Math.max(0, Math.min(1, (mid - r.top) / r.height));
+            t.style.setProperty('--fill', (pct * 100).toFixed(1) + '%');
+        });
+        ticking = false;
+    }
+    window.addEventListener('scroll', () => {
+        if (!ticking) { requestAnimationFrame(onScroll); ticking = true; }
+    }, { passive: true });
+    window.addEventListener('resize', onScroll);
+    onScroll();
+
+    // ----------------------------------------------------------------------
+    // 4. Carrossel da página inicial
+    // ----------------------------------------------------------------------
+    const carousel = document.getElementById('hero-carousel');
+    if (carousel) {
+        const slides = carousel.querySelectorAll('.carousel-slide');
+        const dots = carousel.querySelectorAll('.carousel-dot');
+        const prevBtn = document.getElementById('carousel-prev');
+        const nextBtn = document.getElementById('carousel-next');
+        const progressBar = document.getElementById('carousel-progress-bar');
+
+        const INTERVAL = 7000; // ms por slide
+        let current = 0;
+        let autoTimer = null;
+
+        function goTo(index) {
+            if (!slides.length) return;
+            const next = (index + slides.length) % slides.length;
+            if (next === current) return;
+            slides[current].classList.remove('active');
+            slides[current].classList.add('leaving');
+            const old = slides[current];
+            setTimeout(() => old.classList.remove('leaving'), 1000);
+            if (dots[current]) dots[current].classList.remove('active');
+            current = next;
+            slides[current].classList.add('active');
+            if (dots[current]) dots[current].classList.add('active');
+            resetProgress();
+        }
+
+        const next = () => goTo(current + 1);
+        const prev = () => goTo(current - 1);
+
+        function startAuto() {
+            clearInterval(autoTimer);
+            if (!reduceMotion) autoTimer = setInterval(next, INTERVAL);
+            resetProgress();
+        }
+
+        function stopAuto() {
+            clearInterval(autoTimer);
+            if (progressBar) {
+                const w = getComputedStyle(progressBar).width;
+                progressBar.style.transition = 'none';
+                progressBar.style.width = w;
+            }
+        }
+
+        function resetProgress() {
+            if (!progressBar || reduceMotion) return;
+            progressBar.style.transition = 'none';
+            progressBar.style.width = '0%';
+            void progressBar.offsetWidth;
+            progressBar.style.transition = `width ${INTERVAL}ms linear`;
+            progressBar.style.width = '100%';
+        }
+
+        if (prevBtn) prevBtn.addEventListener('click', () => { prev(); startAuto(); });
+        if (nextBtn) nextBtn.addEventListener('click', () => { next(); startAuto(); });
+        dots.forEach((dot, i) => dot.addEventListener('click', () => { goTo(i); startAuto(); }));
+
+        carousel.addEventListener('mouseenter', stopAuto);
+        carousel.addEventListener('mouseleave', startAuto);
+        document.addEventListener('visibilitychange', () => document.hidden ? stopAuto() : startAuto());
+        document.addEventListener('keydown', e => {
+            const r = carousel.getBoundingClientRect();
+            if (r.bottom < 0 || r.top > window.innerHeight) return;
+            if (e.key === 'ArrowRight') { next(); startAuto(); }
+            if (e.key === 'ArrowLeft') { prev(); startAuto(); }
+        });
+
+        let touchStartX = 0;
+        carousel.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, { passive: true });
+        carousel.addEventListener('touchend', e => {
+            const diff = touchStartX - e.changedTouches[0].clientX;
+            if (Math.abs(diff) > 50) { diff > 0 ? next() : prev(); startAuto(); }
+        }, { passive: true });
+
+        startAuto();
+    }
+
+    // ----------------------------------------------------------------------
+    // 5. Elementos aparecem ao rolar (em sequência dentro do mesmo grupo)
+    // ----------------------------------------------------------------------
+    const revealSelector = '.card, .article-card, .project-card, .timeline-item, .stat-card, .section-header, .profile-intro-card, .spotlight-card, .quote-card';
+    const revealEls = Array.from(document.querySelectorAll(revealSelector))
+        .filter(el => !el.closest('.hero-mini') && !el.closest('.hero-carousel') && !el.parentElement.closest(revealSelector));
+
+    if ('IntersectionObserver' in window && !reduceMotion) {
+        revealEls.forEach(el => {
+            const siblings = Array.from(el.parentElement.children).filter(c => revealEls.includes(c));
+            const i = siblings.indexOf(el);
+            el.style.setProperty('--d', `${(i % 4) * 0.09}s`);
+            el.classList.add('reveal');
+        });
+        const io = new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('in');
+                    io.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+        revealEls.forEach(el => io.observe(el));
+    }
+
+    // ----------------------------------------------------------------------
+    // 6. Números de impacto contam até o valor final
+    // ----------------------------------------------------------------------
+    const counters = document.querySelectorAll('.stat-number');
+    if (counters.length && 'IntersectionObserver' in window && !reduceMotion) {
+        const countIO = new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                if (!entry.isIntersecting) return;
+                countIO.unobserve(entry.target);
+                const el = entry.target;
+                const text = el.textContent.trim();
+                const m = text.match(/^(\D*)([\d.,]+)(.*)$/);
+                if (!m) return;
+                const target = parseFloat(m[2].replace(/\./g, '').replace(',', '.'));
+                if (!isFinite(target)) return;
+                const start = performance.now();
+                const dur = 1600;
+                const tick = now => {
+                    const t = Math.min(1, (now - start) / dur);
+                    const eased = 1 - Math.pow(1 - t, 3);
+                    el.textContent = m[1] + Math.round(target * eased) + m[3];
+                    if (t < 1) requestAnimationFrame(tick); else el.textContent = text;
+                };
+                requestAnimationFrame(tick);
+            });
+        }, { threshold: 0.5 });
+        counters.forEach(c => countIO.observe(c));
+    }
+
+    // ----------------------------------------------------------------------
+    // 7. Brilho que acompanha o mouse nos cards
+    // ----------------------------------------------------------------------
+    if (window.matchMedia('(hover: hover)').matches) {
+        document.querySelectorAll('.card, .article-card, .project-card, .stat-card, .timeline-content').forEach(el => {
+            el.addEventListener('pointermove', e => {
+                const r = el.getBoundingClientRect();
+                el.style.setProperty('--mx', `${e.clientX - r.left}px`);
+                el.style.setProperty('--my', `${e.clientY - r.top}px`);
+            });
+        });
+    }
+
+    // ----------------------------------------------------------------------
+    // 8. Filtros da página de Publicações
+    // ----------------------------------------------------------------------
+    const filterBtns = document.querySelectorAll('.filter-btn');
+    const articleCards = document.querySelectorAll('.article-card[data-category]');
+
+    if (filterBtns.length && articleCards.length) {
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                filterBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                const filter = btn.getAttribute('data-filter');
+                articleCards.forEach(card => {
+                    const show = filter === 'todos' || card.getAttribute('data-category') === filter;
+                    card.style.display = show ? '' : 'none';
+                    if (show) card.classList.add('in');
+                });
+                onScroll();
+            });
+        });
+    }
+
+    // ----------------------------------------------------------------------
+    // 9. Formulário de contato: abre o e-mail com a mensagem já preenchida
+    // ----------------------------------------------------------------------
+    const contactForm = document.getElementById('contact-form');
+    if (contactForm) {
+        const note = document.createElement('p');
+        note.className = 'form-note';
+        note.innerHTML = `Ao enviar, seu aplicativo de e-mail abre com a mensagem pronta. Se preferir, escreva direto para <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>.`;
+        contactForm.appendChild(note);
+
+        contactForm.addEventListener('submit', e => {
+            e.preventDefault();
+            const get = id => (contactForm.querySelector('#' + id) || {}).value || '';
+            const select = contactForm.querySelector('#assunto');
+            const motivo = select && select.selectedIndex > 0 ? select.options[select.selectedIndex].text : 'Contato pelo site';
+            const subject = `[Site] ${motivo} - ${get('nome')}`;
+            const bodyText = `${get('mensagem')}\n\n${get('nome')}\n${get('email')}`;
+            window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyText)}`;
+
+            const submitBtn = contactForm.querySelector('button[type="submit"]');
+            if (submitBtn) {
+                const original = submitBtn.innerHTML;
+                submitBtn.innerHTML = '<i class="fa-solid fa-envelope-open-text"></i> Abrindo seu e-mail...';
+                setTimeout(() => { submitBtn.innerHTML = original; }, 3500);
+            }
+        });
+    }
+});
