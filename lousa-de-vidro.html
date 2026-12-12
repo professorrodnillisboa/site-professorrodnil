@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lousa de vidro | Prof. Rodnil Lisbôa</title>
+<meta name="description" content="Lousa de vidro: suba uma imagem, escreva por cima com o mouse e grave a aula em vídeo 16:9 ou 9:16 com a sua voz.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Hanken+Grotesk:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--panel:rgba(18,22,28,.86);--line:rgba(255,255,255,.12);--ink:#eef2f6;--muted:#9aa6b2;--accent:#3df0ff;--rec:#ff3355}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);font:14px/1.4 "Hanken Grotesk",system-ui,sans-serif;overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#stage{position:absolute;overflow:hidden;background:#000}
+#stage>*{position:absolute;inset:0;width:100%;height:100%}
+#bgimg{object-fit:fill;display:none}
+#ink{touch-action:none;cursor:crosshair}
+#ink.text{cursor:text}#ink.eraser{cursor:none}
+#ed{position:absolute;inset:auto;width:auto;height:auto;min-width:2ch;background:transparent;border:0;outline:none;resize:none;overflow:hidden;padding:0;margin:0;font-family:Caveat,"Comic Sans MS",cursive;font-weight:600;line-height:1.15;white-space:pre}
+#ring{position:absolute;inset:auto;width:auto;height:auto;border:2px solid rgba(128,128,128,.9);border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);display:none}
+#count{display:grid;place-items:center;font:600 min(30vh,30vw)/1 "Hanken Grotesk",sans-serif;color:#fff;text-shadow:0 0 40px rgba(0,0,0,.8);pointer-events:none}
+#count[hidden]{display:none}
+
+#bar{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);width:min(1100px,calc(100vw - 24px));display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;padding:10px 12px;background:var(--panel);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:14px;z-index:5}
+#bar[hidden]{display:none}
+.g{display:flex;gap:4px;align-items:center}
+.g>label{color:var(--muted);font-size:13px;display:flex;gap:6px;align-items:center}
+.b{height:40px;min-width:40px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.04);cursor:pointer;white-space:nowrap}
+.b:hover{background:rgba(255,255,255,.1)}
+.b:focus-visible,select:focus-visible,input:focus-visible,#qbar button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.b.on{background:var(--ink);color:#0b0d10;border-color:var(--ink)}
+.sw{width:28px;height:28px;border-radius:50%;border:2px solid #777;cursor:pointer;padding:0;background:var(--c)}
+.sw.on{outline:3px solid var(--accent);outline-offset:2px}
+input[type=range]{width:84px;accent-color:var(--accent)}
+select{height:40px;max-width:170px;border-radius:9px;border:1px solid var(--line);background:#141920;padding:0 8px}
+#recb{background:var(--rec);border-color:var(--rec);color:#fff;font-weight:600}
+#sym{display:none;gap:3px;flex-wrap:wrap;justify-content:center;width:100%}
+#sym.show{display:flex}
+#sym button{height:34px;min-width:34px;padding:0 6px;font-size:17px}
+.hint{color:var(--muted);font-size:12px;width:100%;text-align:center}
+
+#qbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:4;display:flex;gap:10px;align-items:center}
+#qbar[hidden]{display:none}
+#qbar button{height:44px;padding:0 18px;border-radius:22px;border:0;background:rgba(18,22,28,.82);color:#fff;font-weight:600;font-size:15px;cursor:pointer;box-shadow:0 4px 20px rgba(0,0,0,.5);white-space:nowrap}
+#qbar #quick{height:48px;padding:0 22px;font-size:16px;background:var(--rec)}
+#qbar.live button{opacity:.45}
+#qbar.live button:hover{opacity:1}
+#toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);padding:8px 14px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:6}
+#toast.show{opacity:1}
+
+#gate{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 30% 20%,#1a2027,#000 70%);z-index:10;padding:20px}
+#gate[hidden]{display:none}
+#gate .card{max-width:560px;text-align:center}
+#gate h1{font:600 clamp(40px,7vw,64px)/1.05 Caveat,cursive;margin:0 0 10px;color:#fff}
+#gate p{color:var(--muted);font-size:16px;margin:0 0 22px}
+#gate h2{font-size:14px;font-weight:600;color:var(--muted);margin:0 0 8px}
+#gate .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:20px}
+#gate .b{height:48px;font-size:16px;padding:0 20px}
+#back{display:inline-block;margin-top:6px;color:var(--muted);font-size:14px;text-decoration:none}
+#back:hover{color:#fff}
+#go{background:var(--rec)!important;border-color:var(--rec)!important;color:#fff!important;font-weight:600;min-width:200px}
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <img id="bgimg" alt="">
+  <canvas id="ink" width="1920" height="1080"></canvas>
+  <textarea id="ed" hidden spellcheck="false" rows="1"></textarea>
+  <div id="ring"></div>
+  <div id="count" hidden></div>
+</div>
+
+<div id="bar" hidden>
+  <div class="g" title="Formato do vídeo (M)">
+    <button class="b on" data-mode="h">16:9</button>
+    <button class="b" data-mode="v">9:16</button>
+  </div>
+  <div class="g">
+    <button class="b on" data-tool="pen" title="Caneta (P)">Caneta</button>
+    <button class="b" data-tool="text" title="Texto (T)">Texto</button>
+    <button class="b" data-tool="eraser" title="Borracha (E) · botão direito também apaga">Borracha</button>
+  </div>
+  <div class="g">
+    <button class="sw" style="--c:#f4f4f4" data-c="#f4f4f4" title="Branco (1)" aria-label="Branco"></button>
+    <button class="sw" style="--c:#000" data-c="#000000" title="Preto (2)" aria-label="Preto"></button>
+  </div>
+  <div class="g">
+    <label>Traço <input type="range" id="size" min="2" max="30" value="6"></label>
+    <label>Texto <input type="range" id="tsize" min="32" max="200" value="80"></label>
+  </div>
+  <div class="g">
+    <button class="b" id="undo" title="Desfazer (Ctrl+Z)">↶</button>
+    <button class="b" id="redo" title="Refazer (Ctrl+Y)">↷</button>
+    <button class="b" id="clear" title="Limpar a lousa (Delete) · dá pra desfazer">Limpar</button>
+    <button class="b" id="imgb" title="Subir imagem de fundo (I)">Subir imagem</button>
+    <button class="b" id="noimg" title="Tirar a imagem de fundo">Tirar imagem</button>
+    <button class="b" id="png" title="Salvar só a escrita em PNG transparente">PNG</button>
+  </div>
+  <div class="g">
+    <select id="micsel" title="Microfone"></select>
+    <button class="b" id="recb" title="Gravar / parar (R)">● Gravar</button>
+    <button class="b" id="fs" title="Tela cheia (F)">Tela cheia</button>
+    <button class="b" id="hide" title="Ocultar painel (H)">Ocultar</button>
+  </div>
+  <div id="sym"></div>
+  <div class="hint">P caneta · T texto · E borracha · 1 branco · 2 preto · botão do meio escreve na outra cor · botão direito apaga · Ctrl+Z desfaz · I imagem · R grava · M formato · H painel · no texto: x^2 → x², sqrt → √, pi → π</div>
+</div>
+
+<div id="qbar" hidden>
+  <button id="qimg" title="Subir imagem (I)">Subir imagem</button>
+  <button id="quick">● Iniciar gravação</button>
+</div>
+<input type="file" id="file" accept="image/*" hidden>
+<div id="toast"></div>
+
+<div id="gate">
+  <div class="card">
+    <h1>Lousa de vidro</h1>
+    <p>Suba uma imagem e escreva por cima com o mouse. A gravação junta a imagem, a escrita e a sua voz num único vídeo.</p>
+    <h2>Formato do vídeo</h2>
+    <div class="row">
+      <button class="b on" data-gmode="h">16:9 (deitado)</button>
+      <button class="b" data-gmode="v">9:16 (em pé)</button>
+    </div>
+    <h2>Cor da caneta</h2>
+    <div class="row">
+      <button class="b on" data-gcolor="#f4f4f4">Branca</button>
+      <button class="b" data-gcolor="#000000">Preta</button>
+    </div>
+    <div class="row"><button class="b" id="go">Começar</button></div>
+    <a id="back" href="simulacoes.html">← Voltar para Simulações</a>
+  </div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const stage=$('#stage'), ink=$('#ink'), ctx=ink.getContext('2d'), ed=$('#ed'), ring=$('#ring'), bgimg=$('#bgimg');
+const WHITE='#f4f4f4', BLACK='#000000';
+const SYMS=['√','π','²','³','ⁿ','±','×','÷','·','≈','≠','≤','≥','→','⇒','∞','∫','Σ','Δ','θ','α','β','λ','μ','ω','°','½','∴'];
+const st={mode:'h',tool:'pen',color:WHITE,size:6,tsize:80,ui:false};
+const pages={h:[],v:[]}, undos={h:[],v:[]}, redos={h:[],v:[]};
+let W=1920,H=1080, cur=null, erasing=false, erasedAny=false, editing=null, dirty=true, img=null, blank='#000';
+let mic=null, micId='', rec=null, chunks=[], counting=false;
+const rc=document.createElement('canvas'), rctx=rc.getContext('2d');
+const other=c=>c===BLACK?WHITE:BLACK;
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2200)};
+
+/* ---------- layout ---------- */
+function layout(){
+  [W,H]=st.mode==='h'?[1920,1080]:[1080,1920];
+  if(ink.width!==W||ink.height!==H){ink.width=W;ink.height=H;dirty=true}
+  const s=Math.min(innerWidth/W,innerHeight/H);
+  stage.style.width=W*s+'px';stage.style.height=H*s+'px';
+  stage.style.left=(innerWidth-W*s)/2+'px';stage.style.top=(innerHeight-H*s)/2+'px';
+  stage.style.background=blank;
+  if(editing)placeEditor();
+}
+addEventListener('resize',layout);
+
+/* ---------- drawing ---------- */
+function path(c,p){
+  c.beginPath();c.moveTo(p[0][0],p[0][1]);
+  if(p.length<3){const l=p[p.length-1];c.lineTo(l[0]+.01,l[1]);return}
+  for(let i=1;i<p.length-1;i++)c.quadraticCurveTo(p[i][0],p[i][1],(p[i][0]+p[i+1][0])/2,(p[i][1]+p[i+1][1])/2);
+  const l=p[p.length-1];c.lineTo(l[0],l[1]);
+}
+const font=z=>`600 ${z}px Caveat, "Comic Sans MS", cursive`;
+const soft=c=>c===WHITE; /* white gets a faint glow, black none */
+function draw(c,it){
+  c.save();c.lineCap='round';c.lineJoin='round';
+  if(soft(it.c)){c.shadowColor='rgba(255,255,255,.28)'}
+  if(it.t==='s'){
+    path(c,it.p);c.strokeStyle=it.c;c.lineWidth=it.w;
+    if(soft(it.c))c.shadowBlur=it.w*.9;
+    c.stroke();
+  }else{
+    c.font=font(it.z);c.textBaseline='top';c.fillStyle=it.c;
+    if(soft(it.c))c.shadowBlur=it.z*.08;
+    it.s.split('\n').forEach((ln,i)=>c.fillText(ln,it.x,it.y+i*it.z*1.15));
+  }
+  c.restore();
+}
+function frame(){
+  if(dirty){
+    ctx.clearRect(0,0,W,H);
+    for(const it of pages[st.mode])draw(ctx,it);
+    if(cur)draw(ctx,cur);
+    dirty=false;
+  }
+  if(rec)compose();
+  requestAnimationFrame(frame);
+}
+function compose(){
+  rctx.fillStyle=blank;rctx.fillRect(0,0,W,H);
+  if(img)rctx.drawImage(img,0,0,W,H);
+  rctx.drawImage(ink,0,0);
+}
+
+/* ---------- history ---------- */
+function snap(){const m=st.mode;undos[m].push(pages[m].slice());if(undos[m].length>200)undos[m].shift();redos[m]=[]}
+function undo(){const m=st.mode;if(!undos[m].length)return;redos[m].push(pages[m]);pages[m]=undos[m].pop();dirty=true}
+function redo(){const m=st.mode;if(!redos[m].length)return;undos[m].push(pages[m]);pages[m]=redos[m].pop();dirty=true}
+function clearAll(){if(!pages[st.mode].length)return;snap();pages[st.mode]=[];dirty=true;toast('Lousa limpa (Ctrl+Z desfaz)')}
+
+/* ---------- pointer ---------- */
+const pos=e=>{const r=ink.getBoundingClientRect();return[(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]};
+function eraseAt(x,y){
+  const r=st.size*2+18, m=st.mode, before=pages[m].length;
+  pages[m]=pages[m].filter(it=>{
+    if(it.t==='s')return !it.p.some(p=>(p[0]-x)**2+(p[1]-y)**2<r*r);
+    ctx.font=font(it.z);const lines=it.s.split('\n'),w=Math.max(...lines.map(l=>ctx.measureText(l).width)),h=lines.length*it.z*1.15;
+    return !(x>it.x-r&&x<it.x+w+r&&y>it.y-r&&y<it.y+h+r);
+  });
+  if(pages[m].length!==before){erasedAny=true;dirty=true}
+}
+function moveRing(e){
+  if(st.tool!=='eraser'&&!erasing){ring.style.display='none';return}
+  const r=stage.getBoundingClientRect(),d=(st.size*2+18)*2*r.width/W;
+  Object.assign(ring.style,{display:'block',left:e.clientX-r.left+'px',top:e.clientY-r.top+'px',width:d+'px',height:d+'px'});
+}
+ink.addEventListener('contextmenu',e=>e.preventDefault());
+ink.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault()});
+ink.addEventListener('auxclick',e=>e.preventDefault());
+ink.addEventListener('pointerdown',e=>{
+  const [x,y]=pos(e);
+  if(e.button===2||(e.button===0&&st.tool==='eraser')){if(editing)commitText();ink.setPointerCapture(e.pointerId);erasing=true;erasedAny=false;snap();eraseAt(x,y);moveRing(e);return}
+  if(e.button===1){e.preventDefault();if(editing)commitText();ink.setPointerCapture(e.pointerId);cur={t:'s',p:[[x,y]],c:other(st.color),w:st.size};dirty=true;return}
+  if(e.button!==0)return;
+  if(st.tool==='text'){e.preventDefault();if(editing)commitText();else openEditor(x,y);return}
+  if(editing)commitText();
+  ink.setPointerCapture(e.pointerId);
+  cur={t:'s',p:[[x,y]],c:st.color,w:st.size};dirty=true;
+});
+ink.addEventListener('pointermove',e=>{
+  moveRing(e);
+  for(const ev of (e.getCoalescedEvents?e.getCoalescedEvents():[e])){
+    const [x,y]=pos(ev);
+    if(cur){const l=cur.p[cur.p.length-1];if((l[0]-x)**2+(l[1]-y)**2>4){cur.p.push([x,y]);dirty=true}}
+    else if(erasing)eraseAt(x,y);
+  }
+});
+const up=()=>{
+  if(cur){snap();pages[st.mode].push(cur);cur=null;dirty=true}
+  if(erasing){erasing=false;if(!erasedAny)undos[st.mode].pop()}
+};
+ink.addEventListener('pointerup',up);ink.addEventListener('pointercancel',up);
+ink.addEventListener('pointerleave',()=>{if(!erasing)ring.style.display='none'});
+
+/* ---------- text ---------- */
+const SUP={0:'⁰',1:'¹',2:'²',3:'³',4:'⁴',5:'⁵',6:'⁶',7:'⁷',8:'⁸',9:'⁹','+':'⁺','-':'⁻',n:'ⁿ',x:'ˣ'};
+const SUB={0:'₀',1:'₁',2:'₂',3:'₃',4:'₄',5:'₅',6:'₆',7:'₇',8:'₈',9:'₉'};
+const WORDS={sqrt:'√',pi:'π',theta:'θ',alpha:'α',beta:'β',gamma:'γ',delta:'δ',Delta:'Δ',lambda:'λ',mu:'μ',omega:'ω',Omega:'Ω',sigma:'σ',sum:'Σ',int:'∫',inf:'∞',deg:'°'};
+const fmt=s=>s.replace(/\^([0-9+\-nx])/g,(m,a)=>SUP[a]).replace(/_([0-9])/g,(m,a)=>SUB[a])
+  .replace(/->/g,'→').replace(/=>/g,'⇒').replace(/<=/g,'≤').replace(/>=/g,'≥').replace(/!=/g,'≠').replace(/\+-/g,'±').replace(/~=/g,'≈')
+  .replace(/(?<!\p{L})([A-Za-z]+)(?=[^\p{L}])/gu,(m,w)=>WORDS[w]??m);
+function placeEditor(){
+  const s=stage.clientWidth/W;
+  Object.assign(ed.style,{left:editing.x*s+'px',top:editing.y*s+'px',fontSize:st.tsize*s+'px',color:st.color,caretColor:st.color});
+  autosize();
+}
+function autosize(){ed.style.width='0';ed.style.height='0';ed.style.width=ed.scrollWidth+8+'px';ed.style.height=ed.scrollHeight+'px'}
+function openEditor(x,y){editing={x,y};ed.value='';ed.hidden=false;placeEditor();ed.focus()}
+function commitText(){
+  if(!editing)return;
+  const txt=fmt(ed.value+'\n').replace(/\s+$/,'');
+  if(txt){snap();pages[st.mode].push({t:'x',x:editing.x,y:editing.y,s:txt,c:st.color,z:st.tsize});dirty=true}
+  editing=null;ed.hidden=true;ed.blur();
+}
+ed.addEventListener('input',()=>{
+  if(ed.selectionStart===ed.value.length){const f=fmt(ed.value);if(f!==ed.value)ed.value=f}
+  autosize();
+});
+ed.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();commitText()}
+  else if(e.key==='Escape'){editing=null;ed.hidden=true;ed.blur()}
+});
+ed.addEventListener('blur',()=>setTimeout(()=>{if(editing&&document.activeElement!==ed)commitText()},0));
+$('#sym').innerHTML=SYMS.map(s=>`<button class="b" data-s="${s}">${s}</button>`).join('');
+$('#sym').addEventListener('mousedown',e=>e.preventDefault());
+$('#sym').addEventListener('click',e=>{
+  const s=e.target.dataset.s;if(!s)return;
+  if(!editing){toast('Clique na lousa para começar um texto');return}
+  ed.setRangeText(s,ed.selectionStart,ed.selectionEnd,'end');autosize();ed.focus();
+});
+
+/* ---------- controls ---------- */
+function setColor(c){st.color=c;$$('.sw').forEach(b=>b.classList.toggle('on',b.dataset.c===c));$$('[data-gcolor]').forEach(b=>b.classList.toggle('on',b.dataset.gcolor===c));if(editing)placeEditor()}
+$$('.sw').forEach(b=>b.onclick=()=>setColor(b.dataset.c));
+$$('[data-gcolor]').forEach(b=>b.onclick=()=>setColor(b.dataset.gcolor));
+function setTool(t){
+  if(editing&&t!=='text')commitText();
+  st.tool=t;$$('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t));
+  ink.className=t;$('#sym').classList.toggle('show',t==='text');ring.style.display='none';
+}
+$$('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
+function setMode(m){
+  if(rec){toast('Pare a gravação antes de trocar o formato');return}
+  if(editing)commitText();
+  st.mode=m;$$('[data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
+  $$('[data-gmode]').forEach(b=>b.classList.toggle('on',b.dataset.gmode===m));
+  dirty=true;layout();
+}
+$$('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+$$('[data-gmode]').forEach(b=>b.onclick=()=>setMode(b.dataset.gmode));
+$('#size').oninput=e=>st.size=+e.target.value;
+$('#tsize').oninput=e=>{st.tsize=+e.target.value;if(editing)placeEditor()};
+$('#undo').onclick=undo;$('#redo').onclick=redo;$('#clear').onclick=clearAll;
+$('#png').onclick=()=>ink.toBlob(b=>save(b,`lousa-${st.mode==='h'?'16x9':'9x16'}-${stamp()}.png`));
+$('#fs').onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>toast('Tela cheia não permitida aqui'))};
+function syncQuick(){$('#qbar').hidden=st.ui||!$('#gate').hidden||counting;$('#quick').textContent=rec?'■ Parar':'● Iniciar gravação';$('#qbar').classList.toggle('live',!!rec);$('#recb').textContent=rec?'■ Parar':'● Gravar'}
+function toggleUI(){st.ui=!st.ui;$('#bar').hidden=!st.ui;ring.style.display='none';syncQuick()}
+$('#hide').onclick=toggleUI;
+
+/* ---------- image ---------- */
+function loadImage(f){
+  if(!f||!f.type.startsWith('image/'))return toast('Escolha um arquivo de imagem');
+  const i=new Image();
+  i.onload=()=>{img=i;bgimg.src=i.src;bgimg.style.display='block';toast('Imagem no fundo')};
+  i.onerror=()=>toast('Não consegui abrir essa imagem');
+  i.src=URL.createObjectURL(f);
+}
+const pick=()=>$('#file').click();
+$('#file').onchange=e=>{loadImage(e.target.files[0]);e.target.value=''};
+$('#imgb').onclick=pick;$('#qimg').onclick=pick;
+$('#noimg').onclick=()=>{img=null;bgimg.style.display='none';bgimg.removeAttribute('src')};
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();loadImage(e.dataTransfer.files[0])});
+
+/* ---------- microphone ---------- */
+async function startMic(){
+  if(mic)mic.getTracks().forEach(t=>t.stop());
+  try{mic=await navigator.mediaDevices.getUserMedia({audio:{deviceId:micId?{exact:micId}:undefined,echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+  catch(e){mic=null;toast('Sem microfone: o vídeo vai sair sem som');return}
+  const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput');
+  const id=micId||mic.getAudioTracks()[0].getSettings().deviceId;
+  $('#micsel').innerHTML=ds.map((d,i)=>{const o=document.createElement('option');o.value=d.deviceId;o.textContent=d.label||`Microfone ${i+1}`;o.selected=d.deviceId===id;return o.outerHTML}).join('');
+}
+$('#micsel').onchange=e=>{if(rec)return toast('Pare a gravação antes');micId=e.target.value;startMic()};
+
+$('#go').onclick=()=>{
+  blank=st.color===BLACK?'#fff':'#000';
+  $('#gate').hidden=true;layout();syncQuick();
+  document.documentElement.requestFullscreen?.().catch(()=>{});
+  toast('H mostra e esconde os controles');
+  startMic();
+};
+
+/* ---------- recording ---------- */
+const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`};
+function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+const TYPES=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+async function startRec(){
+  if(rec||counting)return;
+  if(!window.MediaRecorder){toast('Este navegador não grava vídeo. Use o Chrome.');return}
+  if(editing)commitText();
+  counting=true;syncQuick();const c=$('#count');c.hidden=false;
+  for(const n of [3,2,1]){c.textContent=n;await new Promise(r=>setTimeout(r,800))}
+  c.hidden=true;counting=false;
+  rc.width=W;rc.height=H;compose();
+  const out=rc.captureStream(30);
+  if(mic)mic.getAudioTracks().forEach(t=>out.addTrack(t));
+  const mime=TYPES.find(t=>MediaRecorder.isTypeSupported(t))||'';
+  chunks=[];rec=new MediaRecorder(out,mime?{mimeType:mime,videoBitsPerSecond:10e6}:{});
+  rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  rec.onstop=()=>{
+    const type=rec.mimeType||mime||'video/webm',ext=type.includes('mp4')?'mp4':'webm';
+    save(new Blob(chunks,{type}),`lousa-${st.mode==='h'?'16x9':'9x16'}-${stamp()}.${ext}`);
+    rec=null;syncQuick();toast(`Vídeo salvo (.${ext})`);
+  };
+  rec.start(1000);syncQuick();
+}
+const stopRec=()=>{if(rec&&rec.state!=='inactive')rec.stop()};
+$('#recb').onclick=()=>rec?stopRec():startRec();
+$('#quick').onclick=()=>rec?stopRec():startRec();
+
+/* ---------- keys ---------- */
+addEventListener('keydown',e=>{
+  if(e.target===ed||e.target.tagName==='SELECT'||!$('#gate').hidden)return;
+  const k=e.key.toLowerCase();
+  if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();e.shiftKey?redo():undo();return}
+  if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();redo();return}
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const map={p:'pen',t:'text',e:'eraser'};
+  if(map[k])setTool(map[k]);
+  else if(k==='1')setColor(WHITE);
+  else if(k==='2')setColor(BLACK);
+  else if(k==='delete'||k==='backspace')clearAll();
+  else if(k==='h')toggleUI();
+  else if(k==='r')rec?stopRec():startRec();
+  else if(k==='m')setMode(st.mode==='h'?'v':'h');
+  else if(k==='f')$('#fs').click();
+  else if(k==='i')pick();
+});
+
+setColor(WHITE);
+document.fonts&&document.fonts.load('600 80px Caveat').then(()=>dirty=true);
+layout();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
