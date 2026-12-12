@@ -2,9 +2,12 @@
 // Site Oficial do Prof. Rodnil Lisbôa - Main JavaScript
 // ==========================================================================
 
-// E-mail que recebe as mensagens do formulário de contato.
-// Troque aqui se quiser usar outro endereço.
+// E-mail mostrado como alternativa caso o envio falhe.
 const CONTACT_EMAIL = 'rodnil.lisboa@fecap.br';
+
+// Supabase: onde as mensagens do formulário ficam guardadas.
+const SUPABASE_URL = 'https://tvnblchzlqlyjysddtly.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_Q5Odz_s-pss5aZeHqo2Vzw_cz6hek7U';
 
 document.addEventListener('DOMContentLoaded', () => {
     const html = document.documentElement;
@@ -289,29 +292,68 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ----------------------------------------------------------------------
-    // 9. Formulário de contato: abre o e-mail com a mensagem já preenchida
+    // 9. Formulário de contato: grava a mensagem no Supabase
     // ----------------------------------------------------------------------
     const contactForm = document.getElementById('contact-form');
     if (contactForm) {
         const note = document.createElement('p');
         note.className = 'form-note';
-        note.innerHTML = `Ao enviar, seu aplicativo de e-mail abre com a mensagem pronta. Se preferir, escreva direto para <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>.`;
+        note.setAttribute('role', 'status');
+        note.setAttribute('aria-live', 'polite');
         contactForm.appendChild(note);
 
-        contactForm.addEventListener('submit', e => {
-            e.preventDefault();
-            const get = id => (contactForm.querySelector('#' + id) || {}).value || '';
-            const select = contactForm.querySelector('#assunto');
-            const motivo = select && select.selectedIndex > 0 ? select.options[select.selectedIndex].text : 'Contato pelo site';
-            const subject = `[Site] ${motivo} - ${get('nome')}`;
-            const bodyText = `${get('mensagem')}\n\n${get('nome')}\n${get('email')}`;
-            window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyText)}`;
+        const submitBtn = contactForm.querySelector('button[type="submit"]');
+        const originalBtn = submitBtn ? submitBtn.innerHTML : '';
+        let sending = false;
 
-            const submitBtn = contactForm.querySelector('button[type="submit"]');
+        contactForm.addEventListener('submit', async e => {
+            e.preventDefault();
+            if (sending) return;
+            const get = id => ((contactForm.querySelector('#' + id) || {}).value || '').trim();
+
+            // Campo escondido: só robô preenche. Finge que deu certo e não grava nada.
+            if (get('site')) {
+                contactForm.reset();
+                note.textContent = 'Mensagem enviada! Obrigado pelo contato.';
+                return;
+            }
+
+            const select = contactForm.querySelector('#assunto');
+            const dados = {
+                nome: get('nome'),
+                email: get('email'),
+                assunto: select && select.selectedIndex > 0 ? select.options[select.selectedIndex].text : null,
+                mensagem: get('mensagem')
+            };
+
+            sending = true;
+            note.textContent = '';
             if (submitBtn) {
-                const original = submitBtn.innerHTML;
-                submitBtn.innerHTML = '<i class="fa-solid fa-envelope-open-text"></i> Abrindo seu e-mail...';
-                setTimeout(() => { submitBtn.innerHTML = original; }, 3500);
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Enviando...';
+            }
+
+            try {
+                const resp = await fetch(`${SUPABASE_URL}/rest/v1/contatos`, {
+                    method: 'POST',
+                    headers: {
+                        'apikey': SUPABASE_KEY,
+                        'Content-Type': 'application/json',
+                        'Prefer': 'return=minimal'
+                    },
+                    body: JSON.stringify(dados)
+                });
+                if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                contactForm.reset();
+                note.textContent = 'Mensagem enviada! Obrigado pelo contato, respondo assim que possível.';
+            } catch (err) {
+                note.innerHTML = `Não foi possível enviar agora. Tente de novo em instantes ou escreva direto para <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>.`;
+            } finally {
+                sending = false;
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = originalBtn;
+                }
             }
         });
     }

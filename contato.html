@@ -166,7 +166,12 @@
 
                             <div class="form-group">
                                 <label for="mensagem" class="form-label">Sua Mensagem</label>
-                                <textarea id="mensagem" name="mensagem" rows="5" class="form-control" placeholder="Conte mais detalhes sobre sua instituição, evento ou proposta..." required></textarea>
+                                <textarea id="mensagem" name="mensagem" rows="5" class="form-control" placeholder="Conte mais detalhes sobre sua instituição, evento ou proposta..." maxlength="5000" required></textarea>
+                            </div>
+
+                            <div style="position: absolute; left: -9999px;" aria-hidden="true">
+                                <label for="site">Não preencha este campo</label>
+                                <input type="text" id="site" name="site" tabindex="-1" autocomplete="off">
                             </div>
 
                             <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; font-size: 1.05rem; padding: 1rem;">
