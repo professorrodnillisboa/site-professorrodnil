@@ -1,0 +1,103 @@
+﻿<!DoCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Corrente Elétrica: Movimento ordenado | Prof. Rodnil Lisbôa</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-container">
+        <header>
+            <a href="../../simulacoes.html" style="text-decoration: none; color: #2ed573; display: inline-block; margin-bottom: 1rem; font-weight: 600; font-family: 'Inter', sans-serif;"><i class="fa-solid fa-arrow-left"></i> VoLTAR Ao PoRTAL</a>
+            <h1>o que é Corrente Elétrica?</h1>
+            <p>Clique sobre o fio de cobre do circuito para inspecionar o seu interior.</p>
+        </header>
+
+        <main>
+            <div class="views-wrapper">
+                <!-- Macro View (Resumo do Circuito Visual) -->
+                <div id="macro-view" class="view macro-active">
+                <svg width="600" height="400" viewBox="0 0 600 400" xmlns="http://www.w3.org/2000/svg" class="circuit-diagram">
+                    
+                    <!-- Fio Fundo oculto (para volume) -->
+                    <path d="M 140,55 L 500,55 L 500,200" fill="none" class="wire-bg"/>
+                    <path d="M 140,250 L 500,250 L 500,160" fill="none" class="wire-bg"/>
+                    
+                    <!-- Bateria (Pilha) -->
+                    <g class="battery" transform="translate(100, 150)">
+                        <rect x="0" y="0" width="80" height="120" rx="12" fill="#1e272e" stroke="#2ed573" stroke-width="4"/>
+                        <rect x="0" y="0" width="80" height="40" rx="12" fill="#2ed573"/>
+                        <rect x="25" y="-15" width="30" height="15" fill="#a4b0be" rx="3"/>
+                        
+                        <!-- (+) -->
+                        <path d="M 40,10 L 40,30 M 30,20 L 50,20" stroke="#1e272e" stroke-width="4" stroke-linecap="round"/>
+                        <!-- (-) -->
+                        <path d="M 30,90 L 50,90" stroke="#ff4757" stroke-width="4" stroke-linecap="round"/>
+                    </g>
+                    
+                    <!-- Fios Condutores (Paths SVG) -->
+                    <path class="wire interactable" id="wire-top" d="M 140,55 L 450,55 L 500,55" fill="none" stroke-linecap="round"/>
+                    <path class="wire interactable" id="wire-bottom" d="M 140,250 L 500,250" fill="none" stroke-linecap="round"/>
+                    <path class="wire" d="M 500,55 L 500,120" fill="none"/>
+                    <path class="wire" d="M 500,250 L 500,150" fill="none"/>
+                    <path class="wire" d="M 140,55 L 140,150" fill="none"/>
+                    <path class="wire" d="M 140,250 L 140,270" fill="none"/>
+
+                    <!-- Dica Visãoom (opcional SVG) -->
+                    <g class="zoom-hint interactable" transform="translate(320, 55)">
+                        <circle cx="0" cy="0" r="28" fill="rgba(255, 165, 2, 0.2)" stroke="#ffa502" stroke-width="2" stroke-dasharray="6,4" class="pulsing-hint"/>
+                        <text x="0" y="5" font-family="Inter" font-size="22" fill="#ffa502" text-anchor="middle" dominant-baseline="middle">��</text>
+                    </g>
+
+                    <!-- Lâmpada Acendendo -->
+                    <g class="lightbulb" transform="translate(500, 140)">
+                        <circle cx="0" cy="0" r="35" class="bulb-glass glow"/>
+                        <!-- Base da lâmpada -->
+                        <path d="M -16,25 L 16,25 L 12,45 L -12,45 Z" fill="#747d8c"/>
+                        <path d="M -9,45 L -9,58 M 9,45 L 9,58" stroke="#a4b0be" stroke-width="3"/>
+                        <!-- Filamento da lâmpada brilhando -->
+                        <path d="M -15,15 C -10,-10 10,-10 15,15" fill="none" stroke="#ff7f50" stroke-width="3" class="filament glow-filament"/>
+                    </g>
+                </svg>
+            </div>
+
+            <!-- Micro View (Zoom In) -->
+            <div id="micro-view" class="view hidden">
+                
+                <!-- Cilindro de fio ampliado -->
+                <div class="wire-container">
+                    <div class="wire-cylinder">
+                        <div class="wire-overlay"></div>
+                        <div class="electrons-container" id="electrons-container"></div>
+                    </div>
+                </div>
+                
+                <button id="back-button" class="btn-back">⬅ Voltar ao Circuito</button>
+            </div>
+            </div>
+            
+            <!-- Painel Explicativo Formula -->
+            <div class="formula-panel" id="formula-panel">
+                <h2>Fórmula da Corrente Elétrica</h2>
+                <div class="equation">
+                    <span class="var highlight-i">I</span> = 
+                    <div class="fraction">
+                        <span class="numerator highlight-q">ΔQ</span>
+                        <span class="denominator highlight-t">Δt</span>
+                    </div>
+                </div>
+                <ul class="legend">
+                    <li><span class="highlight-i">I</span> = Corrente / Intensidade (Ampéres / A)</li>
+                    <li><span class="highlight-q">ΔQ</span> = Carga Elétrica (Coulombs / C)</li>
+                    <li><span class="highlight-t">Δt</span> = Tempo Variável (Segundos / s)</li>
+                </ul>
+                <p class="description">A corrente elétrica é o movimento ordenado de cargas livres, neste caso, milhares de elétrons viajando todos no mesmo sentindo impulsionados pela diferença de potencial da pilha.</p>
+            </div>
+        </main>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>

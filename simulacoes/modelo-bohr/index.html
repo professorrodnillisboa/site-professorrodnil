@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratório de Átomos: Modelo de Bohr | Prof. Rodnil Lisbôa</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="simulation-header">
+        <div class="container container-flex">
+            <a href="../../simulacoes.html" class="back-link"><i class="fa-solid fa-arrow-left"></i> Voltar</a>
+            <h1 class="sim-title">Construindo Átomos (Bohr)</h1>
+            <div class="stats-simple" id="particle-stats">
+                <span class="badge proton">P: 0</span>
+                <span class="badge neutron">N: 0</span>
+                <span class="badge electron">E: 0</span>
+            </div>
+        </div>
+    </div>
+
+    <main class="sim-main container">
+        <div class="sim-layout">
+            <!-- Sidebar Controls -->
+            <aside class="controls-panel">
+                <div class="control-section">
+                    <h3>Núcleo</h3>
+                    <div class="btn-group">
+                        <button class="btn btn-add proton" onclick="addParticle('proton')"><i class="fa-solid fa-plus"></i> Próton</button>
+                        <button class="btn btn-add neutron" onclick="addParticle('neutron')"><i class="fa-solid fa-plus"></i> Nêutron</button>
+                    </div>
+                </div>
+
+                <div class="control-section">
+                    <h3>Camadas Eletrônicas</h3>
+                    <div class="layers-grid">
+                        <button class="btn-layer" data-layer="0">K <span>(mx. 2)</span></button>
+                        <button class="btn-layer" data-layer="1">L <span>(mx. 8)</span></button>
+                        <button class="btn-layer" data-layer="2">M <span>(mx. 18)</span></button>
+                        <button class="btn-layer" data-layer="3">N <span>(mx. 32)</span></button>
+                        <button class="btn-layer" data-layer="4">O <span>(mx. 32)</span></button>
+                        <button class="btn-layer" data-layer="5">P <span>(mx. 18)</span></button>
+                        <button class="btn-layer" data-layer="6">Q <span>(mx. 8)</span></button>
+                    </div>
+                </div>
+
+                <div class="info-card" id="element-box">
+                    <div class="element-symbol">?</div>
+                    <div class="element-info">
+                        <h2 id="element-name">Vazio</h2>
+                        <p id="element-status">Adicione prótons para começar</p>
+                    </div>
+                </div>
+
+                <div class="data-summary">
+                    <div class="data-item">
+                        <span>Carga Elétrica</span>
+                        <strong id="val-charge">Neutral</strong>
+                    </div>
+                    <div class="data-item">
+                        <span>Massa (u.a)</span>
+                        <strong id="val-mass">0</strong>
+                    </div>
+                </div>
+
+                <button id="btn-reset" class="btn btn-secondary w-100"><i class="fa-solid fa-trash-can"></i> Limpar Átomo</button>
+            </aside>
+
+            <!-- Main Simulation View -->
+            <section class="visualizer">
+                <div class="canvas-container" id="container-canvas">
+                    <canvas id="bohrCanvas"></canvas>
+                    <div id="layer-feedback" class="feedback-msg"></div>
+                </div>
+                
+                <div class="theory-note">
+                    <i class="fa-solid fa-lightbulb"></i>
+                    <p>O número de <strong>prótons</strong> define o elemento químico. O número de <strong>elétrons</strong> define se o átomo é neutro ou um íon.</p>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>

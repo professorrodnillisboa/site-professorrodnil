@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iris Tracker: IA e Robótica | Prof. Rodnil Lisbôa</title>
+    <meta name="description" content="Desenvolvimento de uma interface homem-máquina utilizando visão computacional para controlar hardware externo através do olhar.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>try{var t=localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="header">
+        <div class="container nav-container">
+            <a href="index.html" class="logo">
+                <img src="imagens/perfil.jpg" alt="Prof. Rodnil Lisbôa" class="logo-avatar">
+                <span class="brand-name">Prof. Rodnil <span>Lisbôa</span></span>
+            </a>
+            
+            <nav class="nav-links" id="nav-links">
+                <a href="index.html" class="nav-link">Início</a>
+                <a href="sobre.html" class="nav-link">Sobre & Trajetória</a>
+                <a href="publicacoes.html" class="nav-link">Publicações & Artigos</a>
+                <a href="projetos.html" class="nav-link active">Projetos Maker</a>
+                <a href="simulacoes.html" class="nav-link">Simulações</a>
+                <a href="jogos.html" class="nav-link">Jogos</a>
+                <a href="palestras.html" class="nav-link">Palestras & Mídia</a>
+                <a href="contato.html" class="nav-link">Contato</a>
+            </nav>
+
+            <div class="header-right">
+                <div class="theme-switch" id="theme-toggle" title="Alternar modo claro / escuro">
+                    <i class="fa-solid fa-moon"></i>
+                </div>
+                <button class="mobile-toggle" id="mobile-toggle" aria-label="Abrir menu de navegação">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container" style="padding-top: 8rem; padding-bottom: 4rem;">
+        <a href="projetos.html" class="btn btn-outline" style="display: inline-flex; margin-bottom: 2rem;">
+            <i class="fa-solid fa-arrow-left"></i> Voltar
+        </a>
+
+        <h1 class="hero-title" style="text-align: center;">Iris Tracker: IA e Robótica</h1>
+        <p class="hero-description" style="text-align: center;">
+            Desenvolvimento de uma interface homem-máquina utilizando visão computacional para controlar hardware externo através do olhar.
+        </p>
+
+        <img src="imagens/thumb-iris-tracker.png" alt="Iris Tracker Project"
+            style="width:100%; border-radius: 12px; margin: 2rem 0; box-shadow: var(--shadow-lg); height: 400px; object-fit: cover;">
+
+        <div class="project-detail-grid">
+            <div>
+                <h2>Visão Geral do Projeto</h2>
+                <p class="card-text" style="margin-bottom: 1.5rem;">
+                    Este projeto demonstra o poder da <strong>Inteligência Artificial aplicada à acessibilidade e robótica</strong>. Utilizando a biblioteca <em>MediaPipe Iris</em>, o sistema rastreia em tempo real a posição da íris do usuário através de uma webcam comum, sem a necessidade de sensores infravermelhos caros.
+                </p>
+                <p class="card-text" style="margin-bottom: 1.5rem;">
+                    A lógica principal roda em Python, que processa os 468 marcos faciais detectados para isolar o movimento ocular. Ao detectar uma direção específica (Cima, Baixo, Esquerda ou Direita), o script envia um comando via porta Serial para um microcontrolador <strong>Arduino</strong>, que então aciona componentes físicos.
+                </p>
+
+                <h3 style="margin: 2rem 0 1rem;">Aplicações Educativas</h3>
+                <p class="card-text">
+                    Além de ensinar conceitos de visão computacional e trigonometria para normalização das coordenadas dos olhos, o projeto abre portas para discussões sobre tecnologias assistivas. No laboratório Ciência Maker, os alunos podem adaptar este sistema para controlar cadeiras de rodas motorizadas, próteses ou interfaces de computadores apenas com o olhar.
+                </p>
+            </div>
+
+            <div class="card" style="padding: 1.5rem; height: fit-content;">
+                <h3 style="margin-bottom: 1rem;">Especificações Técnicas</h3>
+                <ul style="list-style: none; padding: 0;">
+                    <li style="margin-bottom: 1rem;"><i class="fa-brands fa-python" style="color: #3776ab; margin-right: 0.5rem;"></i><strong>Linguagem:</strong> Python 3.x</li>
+                    <li style="margin-bottom: 1rem;"><i class="fa-solid fa-brain" style="color: #ef4444; margin-right: 0.5rem;"></i><strong>IA:</strong> Google MediaPipe</li>
+                    <li style="margin-bottom: 1rem;"><i class="fa-solid fa-microchip" style="color: #00979d; margin-right: 0.5rem;"></i><strong>Hardware:</strong> Arduino Uno / Nano</li>
+                    <li style="margin-bottom: 1rem;"><i class="fa-solid fa-eye" style="color: var(--primary); margin-right: 0.5rem;"></i><strong>Funcionalidade:</strong> Rastreamento Ocular</li>
+                    <li style="margin-bottom: 1rem;"><i class="fa-solid fa-plug" style="color: var(--primary); margin-right: 0.5rem;"></i><strong>Protocolo:</strong> Serial (UART)</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Código Python -->
+        <div class="code-section" style="margin-top: 3rem;">
+            <div class="code-header">
+                <h3><i class="fa-brands fa-python"></i> Lógica de Rastreamento (Python)</h3>
+                <span class="code-lang">Python</span>
+            </div>
+            <div class="code-container">
+                <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                <pre><code><span class="token keyword">import</span> cv2
+<span class="token keyword">import</span> mediapipe <span class="token keyword">as</span> mp
+<span class="token keyword">import</span> serial
+
+<span class="token comment"># Inicialização do MediaPipe Iris</span>
+mp_face_mesh <span class="token operator">=</span> mp.solutions.face_mesh
+face_mesh <span class="token operator">=</span> mp_face_mesh.FaceMesh(refine_landmarks<span class="token operator">=</span><span class="token keyword">True</span>)
+
+<span class="token keyword">def</span> <span class="token function">main</span>():
+    cap <span class="token operator">=</span> cv2.VideoCapture(0)
+    <span class="token keyword">while</span> cap.is_open():
+        success, frame <span class="token operator">=</span> cap.read()
+        rgb_frame <span class="token operator">=</span> cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+        results <span class="token operator">=</span> face_mesh.process(rgb_frame)
+        
+        <span class="token keyword">if</span> results.multi_face_landmarks:
+            mesh <span class="token operator">=</span> results.multi_face_landmarks[0]
+            iris_center <span class="token operator">=</span> mesh.landmark[468] <span class="token comment"># Centro da íris</span>
+            
+            <span class="token comment"># Lógica de decisão baseada em coordenadas normalizadas...</span>
+            <span class="token keyword">if</span> iris_center.x <span class="token operator">&lt;</span> <span class="token number">0.45</span>: <span class="token function">send_cmd</span>(<span class="token string">'L'</span>)
+            <span class="token keyword">elif</span> iris_center.x <span class="token operator">&gt;</span> <span class="token number">0.55</span>: <span class="token function">send_cmd</span>(<span class="token string">'R'</span>)
+            
+        cv2.imshow(<span class="token string">'Iris Tracker'</span>, frame)
+        <span class="token keyword">if</span> cv2.waitKey(<span class="token number">1</span>) <span class="token operator">&amp;</span> <span class="token number">0xFF</span> <span class="token operator">==</span> <span class="token function">ord</span>(<span class="token string">'q'</span>): <span class="token keyword">break</span></code></pre>
+            </div>
+        </div>
+
+        <!-- Código Arduino -->
+        <div class="code-section" style="margin-top: 2rem;">
+            <div class="code-header">
+                <h3><i class="fa-solid fa-microchip"></i> Controle de Atuadores (Arduino)</h3>
+                <span class="code-lang">Arduino / C++</span>
+            </div>
+            <div class="code-container">
+                <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                <pre><code><span class="token keyword">void</span> <span class="token function">loop</span>() {
+  <span class="token keyword">if</span> (Serial.<span class="token function">available</span>() <span class="token operator">&gt;</span> <span class="token number">0</span>) {
+    <span class="token keyword">char</span> command <span class="token operator">=</span> Serial.<span class="token function">read</span>();
+    
+    <span class="token function">digitalWrite</span>(PIN_ALL, LOW); <span class="token comment">// Reseta LEDs</span>
+    
+    <span class="token keyword">switch</span> (command) {
+      <span class="token keyword">case</span> <span class="token string">'U'</span>: <span class="token function">digitalWrite</span>(PIN_UP, HIGH); <span class="token keyword">break</span>;
+      <span class="token keyword">case</span> <span class="token string">'D'</span>: <span class="token function">digitalWrite</span>(PIN_DOWN, HIGH); <span class="token keyword">break</span>;
+      <span class="token keyword">case</span> <span class="token string">'L'</span>: <span class="token function">digitalWrite</span>(PIN_LEFT, HIGH); <span class="token keyword">break</span>;
+      <span class="token keyword">case</span> <span class="token string">'R'</span>: <span class="token function">digitalWrite</span>(PIN_RIGHT, HIGH); <span class="token keyword">break</span>;
+    }
+  }
+}</code></pre>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container footer-content">
+            <div class="footer-logo">
+                Prof. Rodnil <span>Lisbôa</span>
+            </div>
+            <p class="footer-text">
+                Doutorando e Mestre (UFABC). Docente no Centro Universitário FECAP e no Colégio FECAP, Coordenador-Geral do Desafio Maker FECAP e Pesquisador Colaborador na ESPM. Mais de 17 anos dedicados à educação transformadora e à divulgação científica para mais de 77 mil pessoas.
+            </p>
+            <div class="social-pills" style="margin-bottom: 2rem;">
+                <a href="https://www.tiktok.com/@professorrodnil" target="_blank" rel="noopener" class="social-pill">
+                    <i class="fa-brands fa-tiktok"></i> TikTok (41,8k+)
+                </a>
+                <a href="https://www.instagram.com/professorrodnil/" target="_blank" rel="noopener" class="social-pill">
+                    <i class="fa-brands fa-instagram" style="color: #e1306c;"></i> Instagram (26k+)
+                </a>
+                <a href="https://www.youtube.com/@cienciamakers" target="_blank" rel="noopener" class="social-pill">
+                    <i class="fa-brands fa-youtube" style="color: #ef4444;"></i> YouTube (10k+)
+                </a>
+                <a href="https://lattes.cnpq.br/2960621805324008" target="_blank" rel="noopener" class="social-pill" style="border-color: #004a80;">
+                    <i class="fa-solid fa-id-card" style="color: #004a80;"></i> Lattes CNPq
+                </a>
+                <a href="curriculo-lattes-rodnil.pdf" target="_blank" class="social-pill" style="border-color: #ef4444;">
+                    <i class="fa-solid fa-file-pdf" style="color: #ef4444;"></i> Lattes (PDF)
+                </a>
+                <a href="https://orcid.org/0009-0008-8548-0520" target="_blank" rel="noopener" class="social-pill">
+                    <i class="fa-brands fa-orcid" style="color: #a6ce39;"></i> ORCID
+                </a>
+                <a href="https://github.com/RodnilLisboa" target="_blank" rel="noopener" class="social-pill">
+                    <i class="fa-brands fa-github"></i> GitHub
+                </a>
+                <a href="https://cienciamakers.com.br/" target="_blank" rel="noopener" class="social-pill">
+                    <i class="fa-solid fa-flask-vial" style="color: var(--primary);"></i> Ciência Makers
+                </a>
+            </div>
+            <div class="footer-links">
+                <a href="index.html" class="footer-link">Início</a>
+                <a href="sobre.html" class="footer-link">Sobre & Trajetória</a>
+                <a href="publicacoes.html" class="footer-link">Publicações</a>
+                <a href="projetos.html" class="footer-link">Projetos Maker</a>
+                <a href="simulacoes.html" class="footer-link">Simulações</a>
+                <a href="jogos.html" class="footer-link">Jogos</a>
+                <a href="palestras.html" class="footer-link">Palestras & Mídia</a>
+                <a href="contato.html" class="footer-link">Contato</a>
+            </div>
+            <p class="footer-copy">
+                &copy; 2026 Prof. Rodnil da Silva Moreira Lisbôa. Currículo Lattes CNPq ID: 2960621805324008. Todos os direitos reservados.
+            </p>
+        </div>
+    </footer>
+    <script src="main.js"></script>
+</body>
+</html>

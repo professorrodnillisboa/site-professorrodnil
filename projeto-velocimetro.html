@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Velocímetro com Arduino | Prof. Rodnil Lisbôa</title>
+    <meta name="description" content="Construção de um velocímetro com sensores LDR e laser como recurso didático para o ensino de cinemática no Ensino Médio.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>try{var t=localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="header">
+        <div class="container nav-container">
+            <a href="index.html" class="logo">
+                <img src="imagens/perfil.jpg" alt="Prof. Rodnil Lisbôa" class="logo-avatar">
+                <span class="brand-name">Prof. Rodnil <span>Lisbôa</span></span>
+            </a>
+            
+            <nav class="nav-links" id="nav-links">
+                <a href="index.html" class="nav-link">Início</a>
+                <a href="sobre.html" class="nav-link">Sobre & Trajetória</a>
+                <a href="publicacoes.html" class="nav-link">Publicações & Artigos</a>
+                <a href="projetos.html" class="nav-link active">Projetos Maker</a>
+                <a href="simulacoes.html" class="nav-link">Simulações</a>
+                <a href="jogos.html" class="nav-link">Jogos</a>
+                <a href="palestras.html" class="nav-link">Palestras & Mídia</a>
+                <a href="contato.html" class="nav-link">Contato</a>
+            </nav>
+
+            <div class="header-right">
+                <div class="theme-switch" id="theme-toggle" title="Alternar modo claro / escuro">
+                    <i class="fa-solid fa-moon"></i>
+                </div>
+                <button class="mobile-toggle" id="mobile-toggle" aria-label="Abrir menu de navegação">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container" style="padding-top: 8rem; padding-bottom: 4rem;">
+        <a href="projetos.html" class="btn btn-outline" style="display: inline-flex; margin-bottom: 2rem;">
+            <i class="fa-solid fa-arrow-left"></i> Voltar
+        </a>
+
+        <h1 class="hero-title" style="text-align: center;">Velocímetro com Arduino</h1>
+        <p class="hero-description" style="text-align: center;">
+            Construção de um velocímetro com sensores LDR e laser como recurso didático para o ensino de cinemática no Ensino Médio.
+        </p>
+
+        <img src="imagens/banner-velocimetro.png" alt="Velocímetro com Arduino"
+            style="width:100%; border-radius: 12px; margin: 2rem 0; box-shadow: var(--shadow-lg); height: 350px; object-fit: cover;">
+
+        <div class="project-detail-grid">
+            <div>
+                <h2>Resumo do Projeto</h2>
+                <p class="card-text" style="margin-bottom: 1.5rem;">
+                    Este projeto apresenta uma atividade experimental para o ensino de cinemática no Ensino Médio, por meio da construção de um <strong>velocímetro com Arduino</strong>, sensores LDR, módulos laser e display LCD. Os alunos da 1ª série foram organizados em grupos colaborativos, responsáveis tanto pela montagem eletrônica quanto pela implementação da equação de velocidade média no código de programação.
+                </p>
+                <p class="card-text" style="margin-bottom: 1.5rem;">
+                    O funcionamento é simples e elegante: quando um objeto interrompe os feixes de luz laser, o tempo entre os dois eventos é medido e a velocidade calculada automaticamente, exibida diretamente no display LCD. Os alunos enfrentaram desafios reais de precisão de medição e conversão de unidades (microssegundos para segundos), desenvolvendo raciocínio lógico e pensamento computacional.
+                </p>
+
+                <h3 style="margin: 2rem 0 1rem;">O Velocímetro em Escala Real</h3>
+                <p class="card-text">
+                    No segundo momento, a experiência ganhou uma dimensão lúdica: montou-se um <strong>velocímetro em tamanho real no corredor da escola</strong>. Os próprios alunos correram entre os sensores e mediram suas velocidades, comparando-as espontaneamente com as de animais pesquisados na internet. Uma forma concreta e memorável de conectar Física com o mundo real.
+                </p>
+            </div>
+
+            <div class="card" style="padding: 1.5rem; height: fit-content;">
+                <h3 style="margin-bottom: 1rem;">Destaques</h3>
+                <ul style="list-style: none; padding: 0;">
+                    <li style="margin-bottom: 1rem;"><i class="fa-solid fa-microchip" style="color: var(--primary); margin-right: 0.5rem;"></i><strong>Plataforma:</strong> Arduino Uno</li>
+                    <li style="margin-bottom: 1rem;"><i class="fa-solid fa-bolt" style="color: var(--primary); margin-right: 0.5rem;"></i><strong>Sensores:</strong> LDR + Módulo Laser</li>
+                    <li style="margin-bottom: 1rem;"><i class="fa-solid fa-display" style="color: var(--primary); margin-right: 0.5rem;"></i><strong>Saída:</strong> Display LCD I2C</li>
+                    <li style="margin-bottom: 1rem;"><i class="fa-solid fa-ruler" style="color: var(--primary); margin-right: 0.5rem;"></i><strong>Conceito:</strong> Velocidade Média</li>
+                    <li style="margin-bottom: 1rem;"><i class="fa-solid fa-users" style="color: var(--primary); margin-right: 0.5rem;"></i><strong>Público:</strong> 1ª Série Ensino Médio</li>
+                    <li><i class="fa-solid fa-clock" style="color: var(--primary); margin-right: 0.5rem;"></i><strong>Duração:</strong> 2 aulas (100 min)</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="code-section" style="margin-top: 3rem;">
+            <div class="code-header">
+                <h3><i class="fa-solid fa-code"></i> Cálculo da Velocidade Média (Arduino / C++)</h3>
+                <span class="code-lang">Arduino / C++</span>
+            </div>
+            <div class="code-container">
+                <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                <pre><code><span class="token comment">// Velocímetro com sensores LDR e laser</span>
+<span class="token comment">// Distância entre sensores em metros</span>
+<span class="token keyword">const float</span> DISTANCIA <span class="token operator">=</span> <span class="token number">0.30</span>; <span class="token comment">// 30 cm</span>
+
+<span class="token keyword">unsigned long</span> t1, t2;
+<span class="token keyword">bool</span> sensor1_ativo <span class="token operator">=</span> <span class="token keyword">false</span>;
+
+<span class="token keyword">void</span> <span class="token function">loop</span>() {
+    <span class="token keyword">int</span> ldr1 <span class="token operator">=</span> <span class="token function">analogRead</span>(A0);
+    <span class="token keyword">int</span> ldr2 <span class="token operator">=</span> <span class="token function">analogRead</span>(A1);
+
+    <span class="token comment">// Objeto interrompe sensor 1</span>
+    <span class="token keyword">if</span> (ldr1 <span class="token operator">&lt;</span> LIMIAR <span class="token operator">&amp;&amp;</span> <span class="token operator">!</span>sensor1_ativo) {
+        t1 <span class="token operator">=</span> <span class="token function">micros</span>();
+        sensor1_ativo <span class="token operator">=</span> <span class="token keyword">true</span>;
+    }
+
+    <span class="token comment">// Objeto interrompe sensor 2</span>
+    <span class="token keyword">if</span> (ldr2 <span class="token operator">&lt;</span> LIMIAR <span class="token operator">&amp;&amp;</span> sensor1_ativo) {
+        t2 <span class="token operator">=</span> <span class="token function">micros</span>();
+        <span class="token keyword">float</span> tempo_s <span class="token operator">=</span> (t2 <span class="token operator">-</span> t1) <span class="token operator">/</span> <span class="token number">1000000.0</span>; <span class="token comment">// µs → s</span>
+        <span class="token keyword">float</span> velocidade <span class="token operator">=</span> DISTANCIA <span class="token operator">/</span> tempo_s;   <span class="token comment">// m/s</span>
+
+        lcd.<span class="token function">setCursor</span>(<span class="token number">0</span>, <span class="token number">0</span>);
+        lcd.<span class="token function">print</span>(<span class="token string">"Vel: "</span>);
+        lcd.<span class="token function">print</span>(velocidade * <span class="token number">3.6</span>); <span class="token comment">// m/s → km/h</span>
+        lcd.<span class="token function">print</span>(<span class="token string">" km/h"</span>);
+
+        sensor1_ativo <span class="token operator">=</span> <span class="token keyword">false</span>;
+    }
+}</code></pre>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container footer-content">
+            <div class="footer-logo">
+                Prof. Rodnil <span>Lisbôa</span>
+            </div>
+            <p class="footer-text">
+                Doutorando e Mestre (UFABC). Docente no Centro Universitário FECAP e no Colégio FECAP, Coordenador-Geral do Desafio Maker FECAP e Pesquisador Colaborador na ESPM. Mais de 17 anos dedicados à educação transformadora e à divulgação científica para mais de 77 mil pessoas.
+            </p>
+            <div class="social-pills" style="margin-bottom: 2rem;">
+                <a href="https://www.tiktok.com/@professorrodnil" target="_blank" rel="noopener" class="social-pill">
+                    <i class="fa-brands fa-tiktok"></i> TikTok (41,8k+)
+                </a>
+                <a href="https://www.instagram.com/professorrodnil/" target="_blank" rel="noopener" class="social-pill">
+                    <i class="fa-brands fa-instagram" style="color: #e1306c;"></i> Instagram (26k+)
+                </a>
+                <a href="https://www.youtube.com/@cienciamakers" target="_blank" rel="noopener" class="social-pill">
+                    <i class="fa-brands fa-youtube" style="color: #ef4444;"></i> YouTube (10k+)
+                </a>
+                <a href="https://lattes.cnpq.br/2960621805324008" target="_blank" rel="noopener" class="social-pill" style="border-color: #004a80;">
+                    <i class="fa-solid fa-id-card" style="color: #004a80;"></i> Lattes CNPq
+                </a>
+                <a href="curriculo-lattes-rodnil.pdf" target="_blank" class="social-pill" style="border-color: #ef4444;">
+                    <i class="fa-solid fa-file-pdf" style="color: #ef4444;"></i> Lattes (PDF)
+                </a>
+                <a href="https://orcid.org/0009-0008-8548-0520" target="_blank" rel="noopener" class="social-pill">
+                    <i class="fa-brands fa-orcid" style="color: #a6ce39;"></i> ORCID
+                </a>
+                <a href="https://github.com/RodnilLisboa" target="_blank" rel="noopener" class="social-pill">
+                    <i class="fa-brands fa-github"></i> GitHub
+                </a>
+                <a href="https://cienciamakers.com.br/" target="_blank" rel="noopener" class="social-pill">
+                    <i class="fa-solid fa-flask-vial" style="color: var(--primary);"></i> Ciência Makers
+                </a>
+            </div>
+            <div class="footer-links">
+                <a href="index.html" class="footer-link">Início</a>
+                <a href="sobre.html" class="footer-link">Sobre & Trajetória</a>
+                <a href="publicacoes.html" class="footer-link">Publicações</a>
+                <a href="projetos.html" class="footer-link">Projetos Maker</a>
+                <a href="simulacoes.html" class="footer-link">Simulações</a>
+                <a href="jogos.html" class="footer-link">Jogos</a>
+                <a href="palestras.html" class="footer-link">Palestras & Mídia</a>
+                <a href="contato.html" class="footer-link">Contato</a>
+            </div>
+            <p class="footer-copy">
+                &copy; 2026 Prof. Rodnil da Silva Moreira Lisbôa. Currículo Lattes CNPq ID: 2960621805324008. Todos os direitos reservados.
+            </p>
+        </div>
+    </footer>
+    <script src="main.js"></script>
+</body>
+</html>

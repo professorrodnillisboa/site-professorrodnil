@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Experimento da Fenda Dupla | Prof. Rodnil Lisbôa</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="simulation-header">
+        <div class="container container-flex">
+            <a href="../../simulacoes.html" class="back-link"><i class="fa-solid fa-arrow-left"></i> Voltar</a>
+            <h1 class="sim-title">Mistérios Quânticos: Fenda Dupla</h1>
+            <div class="stats-simple">
+                <span id="particle-count-badge" class="badge">Partículas: 0</span>
+            </div>
+        </div>
+    </div>
+
+    <main class="sim-main container">
+        <div class="sim-layout">
+            <!-- Sidebar Controls -->
+            <aside class="controls-panel">
+                <div class="control-group">
+                    <label>Tipo de Partícula</label>
+                    <div class="toggle-group">
+                        <button class="btn btn-toggle active" data-particle="photon"><i class="fa-solid fa-sun"></i> Fótons</button>
+                        <button class="btn btn-toggle" data-particle="electron"><i class="fa-solid fa-atom"></i> Elétrons</button>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>Número de Fendas</label>
+                    <div class="toggle-group" id="slit-toggle">
+                        <button class="btn btn-toggle" data-slits="1">Única</button>
+                        <button class="btn btn-toggle active" data-slits="2">Dupla</button>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label for="wavelength">Comprimento de Onda (λ)</label>
+                    <input type="range" id="wavelength" min="400" max="700" value="550">
+                    <div class="range-labels">
+                        <span>400nm</span>
+                        <span>700nm</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label for="slit-dist">Distância entre Fendas (d)</label>
+                    <input type="range" id="slit-dist" min="20" max="100" value="50">
+                </div>
+
+                <div class="control-group">
+                    <label for="slit-width">Largura da Fenda (a)</label>
+                    <input type="range" id="slit-width" min="5" max="25" value="10">
+                </div>
+
+                <div class="button-group">
+                    <button id="btn-fire" class="btn btn-primary w-100"><i class="fa-solid fa-bolt"></i> Disparar Partículas</button>
+                    <button id="btn-reset" class="btn btn-secondary w-100"><i class="fa-solid fa-trash"></i> Limpar Tela</button>
+                </div>
+
+                <div class="theory-box">
+                    <h3>Dualidade Onda-Partícula</h3>
+                    <p id="theory-text">Ao atirar elétrons um por um, o padrão de interferência surge do acúmulo probabilístico, como se cada elétron passasse por ambas as fendas ao mesmo tempo!</p>
+                </div>
+            </aside>
+
+            <!-- Main Simulation View -->
+            <section class="visualizer">
+                <div class="experiment-area">
+                    <div class="canvas-wrapper">
+                        <canvas id="mainCanvas"></canvas>
+                        <div class="label-tag gun">Fonte</div>
+                        <div class="label-tag slits" id="slits-label">Fendas</div>
+                        <div class="label-tag screen">Detector</div>
+                    </div>
+                    
+                    <div class="v-distribution">
+                        <canvas id="graphCanvas"></canvas>
+                    </div>
+                </div>
+
+                <div class="data-summary">
+                    <div class="data-item">
+                        <span>Frequência</span>
+                        <strong id="val-freq">5.4 × 10¹⁴ Hz</strong>
+                    </div>
+                    <div class="data-item">
+                        <span>Energia</span>
+                        <strong id="val-energy">2.25 eV</strong>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>

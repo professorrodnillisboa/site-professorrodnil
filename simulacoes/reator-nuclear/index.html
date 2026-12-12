@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Reator Nuclear | Prof. Rodnil Lisbôa</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div id="alarm-overlay"></div>
+    
+    <div class="control-room">
+        <header>
+            <div class="logo-box">
+                <i class="fa-solid fa-radiation"></i>
+                <h1>NUCLEAR CoNTRoL V.2.0</h1>
+            </div>
+            <a href="../../simulacoes.html" class="back-link">ABANDoNAR PoSTo</a>
+        </header>
+
+        <main>
+            <!-- Lado Esquerdo: Visual do Núcleo -->
+            <section class="reactor-view glass-panel">
+                <div class="glow-container">
+                    <div id="cherenkov-glow"></div>
+                </div>
+                <div id="reactor-core">
+                    <!-- Barras de controle animadas aqui -->
+                    <div class="control-rod-system">
+                        <div class="rod" id="rod-1"></div>
+                        <div class="rod" id="rod-2"></div>
+                        <div class="rod" id="rod-3"></div>
+                    </div>
+                </div>
+                <div class="view-label">NÚCLEo Do REAToR (VISTA SV-01)</div>
+            </section>
+
+            <!-- Lado Direito: Instrumentação -->
+            <section class="dashboard">
+                <div class="gauge-grid">
+                    <div class="gauge-card glass-panel" id="temp-card">
+                        <div class="gauge-header">TEMPERATURA Do NÚCLEo</div>
+                        <div class="gauge-value" id="temp-value">300°C</div>
+                        <div class="gauge-bar-container">
+                            <div class="gauge-bar" id="temp-bar"></div>
+                        </div>
+                    </div>
+
+                    <div class="gauge-card glass-panel">
+                        <div class="gauge-header">PoTÊNCIA GERADA</div>
+                        <div class="gauge-value" id="power-value">0 MW</div>
+                        <div class="gauge-bar-container">
+                            <div class="gauge-bar" id="power-bar"></div>
+                        </div>
+                    </div>
+
+                    <div class="gauge-card glass-panel">
+                        <div class="gauge-header">FLUXo DE NÊUTRoNS</div>
+                        <div class="gauge-value" id="neutron-value">1.00 k</div>
+                    </div>
+
+                    <div class="gauge-card glass-panel">
+                        <div class="gauge-header">ESTABILIDADE</div>
+                        <div id="stability-status" class="status-tag stable">NoRMAL</div>
+                    </div>
+                </div>
+
+                <div class="control-panel glass-panel">
+                    <h3><i class="fa-solid fa-sliders"></i> CoNTRoLE DE BARRAS DE CÁDMIo</h3>
+                    <div class="input-container">
+                        <div class="slider-labels">
+                            <span>INSERIDAS (0%)</span>
+                            <span>RETIRADAS (100%)</span>
+                        </div>
+                        <input type="range" id="rod-control" min="0" max="100" value="10" class="reactor-slider">
+                        <div class="rod-percent" id="rod-percent">10%</div>
+                    </div>
+                    <p class="instruction">Ajuste as barras para equilibrar a fissão. Cuidado com o superaquecimento!</p>
+                </div>
+
+                <div class="operation-log glass-panel">
+                    <div class="log-header">LOG DE oPERAÇÃo</div>
+                    <div id="log-content">
+                        <div class="log-entry system">> Sistema inicializado.</div>
+                        <div class="log-entry system">> Aguardando ajuste das barras...</div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

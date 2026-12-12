@@ -1,0 +1,124 @@
+<!DoCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Radioatividade | Prof. Rodnil Lisbôa</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=orbitron:wght@400;700&family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="app-container glass-panel">
+        <header>
+            <a href="../../simulacoes.html" style="text-decoration: none; color: #00f0ff; display: inline-block; margin-bottom: 1rem; font-weight: 600; font-family: 'orbitron', sans-serif;"><i class="fa-solid fa-arrow-left"></i> VOLTAR AO PORTAL</a>
+            <h1 class="neon-text blue">RADIoATIVIDADE.io</h1>
+            <nav class="tabs">
+                <button class="tab-btn active" data-target="penetration">Poder de Penetração</button>
+                <button class="tab-btn" data-target="decay">Decaimento Radioativo</button>
+            </nav>
+        </header>
+
+        <main>
+            <!-- Módulo 1: Poder de Penetração -->
+            <section id="penetration" class="module active">
+                <div class="simulation-area">
+                    <div class="emitter">
+                        <div class="emitter-core"></div>
+                    </div>
+                    
+                    <div class="radiation-canvas-container">
+                        <canvas id="radiationCanvas"></canvas>
+                        <div id="barrier" class="barrier none"></div>
+                    </div>
+                </div>
+
+                <div class="controls-panel horizontal">
+                    <div class="control-group">
+                        <h3>Partículas Emissoras</h3>
+                        <div style="display: flex; gap: 20px;">
+                            <label class="toggle-switch neon-red">
+                                <input type="checkbox" id="btn-alpha">
+                                <span class="slider"></span>
+                                <span>Alpha (α)</span>
+                            </label>
+                            <label class="toggle-switch neon-blue">
+                                <input type="checkbox" id="btn-beta">
+                                <span class="slider"></span>
+                                <span>Beta (β)</span>
+                            </label>
+                            <label class="toggle-switch neon-purple">
+                                <input type="checkbox" id="btn-gamma">
+                                <span class="slider"></span>
+                                <span>Gamma (γ)</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <h3>Material da Barreira</h3>
+                        <div class="material-selector">
+                            <button class="material-btn active" data-material="none">Nenhuma</button>
+                            <button class="material-btn" data-material="paper">Folha de Papel</button>
+                            <button class="material-btn" data-material="aluminum">Alumínio (3mm)</button>
+                            <button class="material-btn" data-material="lead">Chumbo (5cm)</button>
+                            <button class="material-btn" data-material="concrete">Concreto (20cm)</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Módulo 2: Decaimento -->
+            <section id="decay" class="module">
+                <div class="row-layout">
+                    <div class="theory-panel glass-panel">
+                        <h3>O Modelo Matemático</h3>
+                        <p>No modelo ideal, a quantidade de núcleos instáveis segue uma progressão geométrica:</p>
+                        <div class="formula-box">
+                            N(t) = N<sub>0</sub> &middot; (1/2)<sup>n</sup>
+                        </div>
+                        <ul class="formula-legend">
+                            <li><strong>N<sub>0</sub>:</strong> Amostra Inicial (100)</li>
+                            <li><strong>n:</strong> Ciclos de Meia-vida</li>
+                        </ul>
+                        <p class="theory-note">A cada ciclo, exatamente 50% dos núcleos restantes se transformam em núcleos estáveis.</p>
+                    </div>
+
+                    <div class="atoms-container" id="atomsContainer">
+                        <!-- Atoms will be generated here -->
+                    </div>
+
+                    <div class="chart-container">
+                        <canvas id="decayChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="controls-panel horizontal">
+                    <div class="stats">
+                        <div class="stat-box">
+                            <span class="stat-label">Instáveis</span>
+                            <span class="stat-value neon-blue-text" id="stat-unstable">100</span>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">Estáveis</span>
+                            <span class="stat-value" id="stat-stable">0</span>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">Ciclos (t½)</span>
+                            <span class="stat-value" id="stat-cycles">0</span>
+                        </div>
+                    </div>
+
+                    <div class="action-buttons">
+                        <button id="btn-cycle" class="primary-btn">Avançar Meia-Vida (50%)</button>
+                        <button id="btn-reset" class="secondary-btn">Reiniciar Amostra</button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

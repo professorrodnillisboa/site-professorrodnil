@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carrinho Autônomo - Dashboard IA | Prof. Rodnil Lisbôa</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Fira+Code:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <header class="header">
+            <div class="header-left">
+                <a href="../../projetos.html" class="back-link"><i class="fa-solid fa-arrow-left"></i> Portal</a>
+                <h1>Dashboard de IA - Carrinho Autônomo</h1>
+            </div>
+            <div class="header-right">
+                <div class="status-indicator" id="connStatus">
+                    <div class="led off"></div>
+                    <span>Desconectado</span>
+                </div>
+                <button id="btnConnect" class="btn-primary"><i class="fa-brands fa-usb"></i> Conectar Arduino</button>
+            </div>
+        </header>
+
+        <main class="dashboard">
+            <!-- Coluna Esquerda: Controles e Logs -->
+            <section class="panel controls-panel">
+                <h2>Controle do Algoritmo</h2>
+                <div class="control-grid">
+                    <div class="control-card">
+                        <label>Distância de Bloqueio (cm)</label>
+                        <input type="number" id="blockDist" value="15" min="5" max="50">
+                    </div>
+                    <div class="control-card">
+                        <label>Modo da Inteligência</label>
+                        <select id="aiMode">
+                            <option value="wall_follower">Explorador (Virar sempre à Direita)</option>
+                            <option value="random">Caminhada Aleatória</option>
+                            <option value="manual">Manual (Teclado)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="buttons-row">
+                    <button id="btnStartAI" class="btn-success" disabled><i class="fa-solid fa-play"></i> Iniciar IA</button>
+                    <button id="btnStopAI" class="btn-danger" disabled><i class="fa-solid fa-stop"></i> Parar</button>
+                </div>
+
+                <div class="telemetry">
+                    <div class="telemetry-box">
+                        <span>Sensor (cm)</span>
+                        <strong id="sensorVal" class="text-cyan">--</strong>
+                    </div>
+                    <div class="telemetry-box">
+                        <span>Estado IA</span>
+                        <strong id="stateVal" class="text-pink">Aguardando</strong>
+                    </div>
+                </div>
+
+                <h3>Log Serial</h3>
+                <div class="serial-monitor" id="serialConsole">
+                    <div class="log system">Aguardando conexão Web Serial... (Exclusivo Chrome/Edge)</div>
+                </div>
+                
+                <!-- Controles manuais ocultos/visíveis via JS -->
+                <div class="manual-controls" id="manualControls" style="display:none;">
+                    <button id="btnUp"><i class="fa-solid fa-arrow-up"></i></button>
+                    <div>
+                        <button id="btnLeft"><i class="fa-solid fa-arrow-left"></i></button>
+                        <button id="btnDown"><i class="fa-solid fa-arrow-down"></i></button>
+                        <button id="btnRight"><i class="fa-solid fa-arrow-right"></i></button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Coluna Direita: Mapa 2D Virtual -->
+            <section class="panel map-panel">
+                <div class="map-header">
+                    <h2>Mapeamento Virtual (Radar)</h2>
+                    <button id="btnClearMap" class="btn-secondary"><i class="fa-solid fa-trash"></i> Limpar Mapa</button>
+                </div>
+                <div class="canvas-wrapper">
+                    <canvas id="mazeCanvas" width="500" height="500"></canvas>
+                </div>
+                <p class="helper-text">O mapa desenha as paredes detectadas pelo ultrassônico e traça o caminho percorrido pelo carrinho em tempo real.</p>
+            </section>
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Radioisótopos | Prof. Rodnil Lisbôa</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --accent: #8b5cf6;
+            --accent-glow: rgba(139, 92, 246, 0.3);
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        .header {
+            padding: 2rem;
+            text-align: center;
+            background: linear-gradient(to bottom, rgba(15, 23, 42, 1), rgba(15, 23, 42, 0));
+        }
+
+        .header h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 2.5rem;
+            background: linear-gradient(45deg, #a78bfa, #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem 4rem;
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 2rem;
+        }
+
+        @media (max-width: 900px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Glassmorphism Card Style */
+        .glass-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 2rem;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+            margin-bottom: 2rem;
+        }
+
+        .sim-area {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .particle-container {
+            width: 100%;
+            height: 420px;
+            background: #000;
+            border-radius: 16px;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid var(--accent);
+            box-shadow: 0 0 20px var(--accent-glow);
+        }
+
+        canvas#particleCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        select, button {
+            width: 100%;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        select:focus {
+            border-color: var(--accent);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .stat-item {
+            background: rgba(255, 255, 255, 0.03);
+            padding: 1rem;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-value {
+            font-size: 1.25rem;
+            font-weight: 700;
+            font-family: 'Outfit', sans-serif;
+            color: var(--accent);
+        }
+
+        .btn-action {
+            background: var(--accent);
+            color: white;
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn-action:hover {
+            filter: brightness(1.2);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px var(--accent-glow);
+        }
+
+        .info-panel h2 {
+            font-family: 'Outfit', sans-serif;
+            margin-bottom: 0.75rem;
+            font-size: 1.4rem;
+        }
+
+        .formula-card {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(30, 41, 59, 0.5));
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            text-align: center;
+            padding: 1.5rem;
+        }
+
+        .info-text {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            line-height: 1.6;
+            margin-bottom: 1.5rem;
+        }
+
+        .chart-container {
+            height: 250px;
+            margin-top: 1.5rem;
+        }
+
+        .back-link {
+            position: absolute;
+            top: 2rem;
+            left: 2rem;
+            color: var(--text-muted);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 500;
+            transition: color 0.3s;
+            z-index: 10;
+        }
+
+        .back-link:hover {
+            color: var(--accent);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            background: rgba(139, 92, 246, 0.2);
+            border: 1px solid var(--accent);
+            border-radius: 100px;
+            font-size: 0.8rem;
+            color: #c4b5fd;
+        }
+    </style>
+</head>
+<body>
+
+    <a href="../../simulacoes.html" class="back-link">
+        <i class="fa-solid fa-arrow-left"></i> Voltar para Simulações
+    </a>
+
+    <header class="header">
+        <h1>Simulador de Radioisótopos</h1>
+        <p class="text-muted">Explore a natureza probabilística da radioatividade e o conceito de meia-vida.</p>
+    </header>
+
+    <div class="container">
+        <div class="sim-area">
+            <!-- Particle Sandbox -->
+            <div class="glass-card" style="margin-bottom: 0;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                    <h2 style="font-family: 'Outfit', sans-serif;">Observatório Atômico</h2>
+                    <div id="atomCount" class="badge">Átomos: 1000</div>
+                </div>
+                <div class="particle-container">
+                    <canvas id="particleCanvas"></canvas>
+                </div>
+                
+                <div class="chart-container">
+                    <canvas id="decayChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls-area">
+            <div class="glass-card controls">
+                <div>
+                    <label>Escolha o Radioisótopo</label>
+                    <select id="isotopeSelect">
+                        <option value="C14">Carbono-14 (Arqueologia)</option>
+                        <option value="I131">Iodo-131 (Tireoide)</option>
+                        <option value="Co60">Cobalto-60 (Câncer)</option>
+                        <option value="U235">Urânio-235 (Energia)</option>
+                        <option value="P239">Plutônio-239 (Resíduos)</option>
+                    </select>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-label">Meia-Vida</div>
+                        <div id="halfLifeValue" class="stat-value">5730</div>
+                        <div id="halfLifeUnit" style="font-size: 0.7rem; color: var(--text-muted)">anos</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Restante</div>
+                        <div id="percentRemaining" class="stat-value">100%</div>
+                    </div>
+                </div>
+
+                <div class="info-panel">
+                    <h2 id="isotopeName">Carbono-14</h2>
+                    <p id="isotopeDesc" class="info-text">
+                        Utilizado para datar fósseis e objetos orgânicos antigos. Através da comparação da proporção de carbono-14 com o carbono-12 estável, cientistas determinam a idade de amostras com até 50 mil anos.
+                    </p>
+                </div>
+
+                <div class="formula-card glass-card" style="padding: 1.5rem; margin-bottom: 1.5rem;">
+                    <h3 style="font-size: 0.9rem; color: var(--accent); margin-bottom: 1rem; text-transform: uppercase;">Fundamentação Matemática</h3>
+                    <div style="font-size: 1.2rem; margin-bottom: 1rem;">
+                        $$ N(t) = N_0 \cdot e^{-\lambda t} $$
+                    </div>
+                    <div style="font-size: 0.85rem; color: var(--text-muted);">
+                        Relação com Meia-Vida:
+                        $$ \lambda = \frac{\ln(2)}{T_{1/2}} $$
+                    </div>
+                </div>
+
+                <button class="btn-action" id="startBtn">
+                    <i class="fa-solid fa-play"></i> Iniciar Decaimento
+                </button>
+                <button class="btn-action" id="resetBtn" style="background: rgba(255,255,255,0.05); border: 1px solid var(--border); margin-top: 0.5rem;">
+                    <i class="fa-solid fa-rotate-left"></i> Resetar Unidade
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('particleCanvas');
+        const ctx = canvas.getContext('2d');
+        const isotopeSelect = document.getElementById('isotopeSelect');
+        const startBtn = document.getElementById('startBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const atomCountBadge = document.getElementById('atomCount');
+        const percentRemaining = document.getElementById('percentRemaining');
+        const halfLifeValue = document.getElementById('halfLifeValue');
+        const halfLifeUnit = document.getElementById('halfLifeUnit');
+        const isotopeNameDisplay = document.getElementById('isotopeName');
+        const isotopeDescDisplay = document.getElementById('isotopeDesc');
+
+        const isotopeData = {
+            C14: { name: "Carbono-14", desc: "Utilizado para datar fósseis e objetos orgânicos antigos. Essencial na arqueologia.", half: 5730, unit: "anos" },
+            I131: { name: "Iodo-131", desc: "Utilizado em medicina nuclear para diagnóstico e tratamento de câncer de tireoide.", half: 8, unit: "dias" },
+            Co60: { name: "Cobalto-60", desc: "Emite radiação gama intensa. Usado em radioterapia e esterilização de equipamentos médicos.", half: 5.27, unit: "anos" },
+            U235: { name: "Urânio-235", desc: "Isótopo físsil usado em reatores nucleares e propulsão de submarinos.", half: 704000000, unit: "anos" },
+            P239: { name: "Plutônio-239", desc: "Gerado em reatores convencionais, é uma fonte de energia em baterias espaciais (RTGs).", half: 24100, unit: "anos" }
+        };
+
+        let atoms = [];
+        let simulationRunning = false;
+        let time = 0;
+        let decayChart;
+        let chartData = { labels: [], datasets: [{ label: '% Átomos Ativos', data: [], borderColor: '#8b5cf6', tension: 0.4, fill: true, backgroundColor: 'rgba(139, 92, 246, 0.1)' }] };
+
+        function resizeCanvas() {
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Atom {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.active = true;
+                this.radius = 3;
+                this.color = '#8b5cf6';
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.active ? this.color : '#334155';
+                if (this.active) {
+                    ctx.shadowBlur = 10;
+                    ctx.shadowColor = this.color;
+                } else {
+                    ctx.shadowBlur = 0;
+                }
+                ctx.fill();
+                ctx.closePath();
+            }
+
+            decay() {
+                const isotope = isotopeSelect.value;
+                const halfLife = isotopeData[isotope].half;
+                // Probability per step: P = 1 - 0.5^(dt / T_half)
+                // We use a relative tick for visualization
+                const decayProb = 0.005; // Fixed per tick for visual effect across all isotopes
+                if (this.active && Math.random() < decayProb) {
+                    this.active = false;
+                }
+            }
+        }
+
+        function initAtoms() {
+            atoms = [];
+            for (let i = 0; i < 600; i++) {
+                atoms.push(new Atom());
+            }
+        }
+
+        function initChart() {
+            if (decayChart) decayChart.destroy();
+            chartData.labels = [0];
+            chartData.datasets[0].data = [100];
+            
+            const config = {
+                type: 'line',
+                data: chartData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, max: 100, ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                        x: { display: false }
+                    }
+                }
+            };
+            decayChart = new Chart(document.getElementById('decayChart'), config);
+        }
+
+        function update() {
+            if (!simulationRunning) return;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            let activeCount = 0;
+
+            atoms.forEach(atom => {
+                atom.decay();
+                atom.draw();
+                if (atom.active) activeCount++;
+            });
+
+            const percent = (activeCount / atoms.length) * 100;
+            percentRemaining.innerText = percent.toFixed(1) + "%";
+            atomCountBadge.innerText = `Átomos: ${activeCount}`;
+
+            time++;
+            if (time % 10 === 0) {
+                chartData.labels.push(time);
+                chartData.datasets[0].data.push(percent);
+                decayChart.update('none');
+            }
+
+            if (activeCount === 0) simulationRunning = false;
+            
+            requestAnimationFrame(update);
+        }
+
+        isotopeSelect.addEventListener('change', () => {
+            const val = isotopeSelect.value;
+            const data = isotopeData[val];
+            halfLifeValue.innerText = data.half;
+            halfLifeUnit.innerText = data.unit;
+            isotopeNameDisplay.innerText = data.name;
+            isotopeDescDisplay.innerText = data.desc;
+            resetSimulation();
+        });
+
+        startBtn.addEventListener('click', () => {
+            if (simulationRunning) {
+                simulationRunning = false;
+                startBtn.innerHTML = '<i class="fa-solid fa-play"></i> Retomar';
+            } else {
+                simulationRunning = true;
+                startBtn.innerHTML = '<i class="fa-solid fa-pause"></i> Pausar';
+                update();
+            }
+        });
+
+        function resetSimulation() {
+            simulationRunning = false;
+            time = 0;
+            startBtn.innerHTML = '<i class="fa-solid fa-play"></i> Iniciar Decaimento';
+            initAtoms();
+            initChart();
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            atoms.forEach(a => a.draw());
+            percentRemaining.innerText = "100%";
+            atomCountBadge.innerText = `Átomos: 600`;
+        }
+
+        resetBtn.addEventListener('click', resetSimulation);
+
+        // Bootstrap
+        initAtoms();
+        initChart();
+        setTimeout(() => atoms.forEach(a => a.draw()), 100);
+
+    </script>
+</body>
+</html>

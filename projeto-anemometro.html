@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>O Raio do Anemômetro | Prof. Rodnil Lisbôa</title>
+    <meta name="description" content="Investigação geométrica e física para descobrir o raio de um anemômetro usando Arduino e cálculos de RPM.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>try{var t=localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="header">
+        <div class="container nav-container">
+            <a href="index.html" class="logo">
+                <img src="imagens/perfil.jpg" alt="Prof. Rodnil Lisbôa" class="logo-avatar">
+                <span class="brand-name">Prof. Rodnil <span>Lisbôa</span></span>
+            </a>
+            
+            <nav class="nav-links" id="nav-links">
+                <a href="index.html" class="nav-link">Início</a>
+                <a href="sobre.html" class="nav-link">Sobre & Trajetória</a>
+                <a href="publicacoes.html" class="nav-link">Publicações & Artigos</a>
+                <a href="projetos.html" class="nav-link active">Projetos Maker</a>
+                <a href="simulacoes.html" class="nav-link">Simulações</a>
+                <a href="jogos.html" class="nav-link">Jogos</a>
+                <a href="palestras.html" class="nav-link">Palestras & Mídia</a>
+                <a href="contato.html" class="nav-link">Contato</a>
+            </nav>
+
+            <div class="header-right">
+                <div class="theme-switch" id="theme-toggle" title="Alternar modo claro / escuro">
+                    <i class="fa-solid fa-moon"></i>
+                </div>
+                <button class="mobile-toggle" id="mobile-toggle" aria-label="Abrir menu de navegação">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container" style="padding-top: 8rem; padding-bottom: 4rem;">
+        <a href="projetos.html" class="btn btn-outline" style="display: inline-flex; margin-bottom: 2rem;">
+            <i class="fa-solid fa-arrow-left"></i> Voltar
+        </a>
+
+        <h1 class="hero-title" style="text-align: center;">O Raio do Anemômetro</h1>
+        <p class="hero-description" style="text-align: center;">
+            Investigação geométrica e física para descobrir o raio de um anemômetro usando Arduino e cálculos de RPM.
+        </p>
+
+        <img src="imagens/banner-anemometro.png" alt="Anemômetro Arduino"
+            style="width:100%; border-radius: 12px; margin: 2rem 0; box-shadow: var(--shadow-lg); height: 350px; object-fit: cover;">
+
+        <div class="project-detail-grid">
+            <div>
+                <h2>Resumo do Projeto</h2>
+                <p class="card-text" style="margin-bottom: 1.5rem;">
+                    Neste projeto, os alunos utilizaram um <strong>anemômetro construído com Arduino</strong> para investigar uma questão geométrica real: qual é o raio do dispositivo? A investigação integrou conceitos de Física, Matemática e eletrônica em uma abordagem hands-on.
+                </p>
+                <p class="card-text" style="margin-bottom: 1.5rem;">
+                    Por meio da medição de RPM (rotações por minuto) e da velocidade do vento, os estudantes aplicaram relações entre velocidade linear e velocidade angular para determinar experimentalmente o raio do anemômetro — conectando teoria cinética com prática de laboratório maker.
+                </p>
+
+                <h3 style="margin: 2rem 0 1rem;">Conexão Curricular</h3>
+                <p class="card-text">
+                    O projeto mobilizou conteúdos de Física (cinemática rotacional), Matemática (trigonometria e geometria circular) e Tecnologia (programação Arduino), demonstrando como o Movimento Maker integra disciplinas de forma significativa e motivadora.
+                </p>
+            </div>
+
+            <div class="card" style="padding: 1.5rem; height: fit-content;">
+                <h3 style="margin-bottom: 1rem;">Destaques</h3>
+                <ul style="list-style: none; padding: 0;">
+                    <li style="margin-bottom: 1rem;"><i class="fa-solid fa-microchip" style="color: var(--primary); margin-right: 0.5rem;"></i><strong>Tecnologia:</strong> Arduino</li>
+                    <li style="margin-bottom: 1rem;"><i class="fa-solid fa-wind" style="color: var(--primary); margin-right: 0.5rem;"></i><strong>Sensor:</strong> Infravermelho / RPM</li>
+                    <li style="margin-bottom: 1rem;"><i class="fa-solid fa-circle-dot" style="color: var(--primary); margin-right: 0.5rem;"></i><strong>Conceito:</strong> Cinemática Rotacional</li>
+                    <li style="margin-bottom: 1rem;"><i class="fa-solid fa-calculator" style="color: var(--primary); margin-right: 0.5rem;"></i><strong>Disciplinas:</strong> Física & Matemática</li>
+                    <li><i class="fa-solid fa-flask" style="color: var(--primary); margin-right: 0.5rem;"></i><strong>Método:</strong> Investigação Experimental</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="code-section" style="margin-top: 3rem;">
+            <div class="code-header">
+                <h3><i class="fa-solid fa-code"></i> Cálculo do Raio via RPM (Arduino / C++)</h3>
+                <span class="code-lang">Arduino / C++</span>
+            </div>
+            <div class="code-container">
+                <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                <pre><code><span class="token comment">// Cálculo do raio do anemômetro a partir do RPM</span>
+<span class="token keyword">const float</span> PI <span class="token operator">=</span> <span class="token number">3.14159</span>;
+
+<span class="token keyword">float</span> <span class="token function">calcularRaio</span>(<span class="token keyword">float</span> velocidade_ms, <span class="token keyword">float</span> rpm) {
+    <span class="token comment">// Velocidade angular (rad/s)</span>
+    <span class="token keyword">float</span> omega <span class="token operator">=</span> (rpm <span class="token operator">*</span> <span class="token number">2</span> <span class="token operator">*</span> PI) <span class="token operator">/</span> <span class="token number">60.0</span>;
+
+    <span class="token comment">// v = omega * r  →  r = v / omega</span>
+    <span class="token keyword">return</span> velocidade_ms <span class="token operator">/</span> omega;
+}
+
+<span class="token keyword">void</span> <span class="token function">setup</span>() {
+    Serial.<span class="token function">begin</span>(<span class="token number">9600</span>);
+    <span class="token keyword">float</span> raio <span class="token operator">=</span> <span class="token function">calcularRaio</span>(<span class="token number">3.5</span>, <span class="token number">120</span>); <span class="token comment">// 3.5 m/s, 120 RPM</span>
+    Serial.<span class="token function">print</span>(<span class="token string">"Raio calculado: "</span>);
+    Serial.<span class="token function">println</span>(raio);
+}</code></pre>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container footer-content">
+            <div class="footer-logo">
+                Prof. Rodnil <span>Lisbôa</span>
+            </div>
+            <p class="footer-text">
+                Doutorando e Mestre (UFABC). Docente no Centro Universitário FECAP e no Colégio FECAP, Coordenador-Geral do Desafio Maker FECAP e Pesquisador Colaborador na ESPM. Mais de 17 anos dedicados à educação transformadora e à divulgação científica para mais de 77 mil pessoas.
+            </p>
+            <div class="social-pills" style="margin-bottom: 2rem;">
+                <a href="https://www.tiktok.com/@professorrodnil" target="_blank" rel="noopener" class="social-pill">
+                    <i class="fa-brands fa-tiktok"></i> TikTok (41,8k+)
+                </a>
+                <a href="https://www.instagram.com/professorrodnil/" target="_blank" rel="noopener" class="social-pill">
+                    <i class="fa-brands fa-instagram" style="color: #e1306c;"></i> Instagram (26k+)
+                </a>
+                <a href="https://www.youtube.com/@cienciamakers" target="_blank" rel="noopener" class="social-pill">
+                    <i class="fa-brands fa-youtube" style="color: #ef4444;"></i> YouTube (10k+)
+                </a>
+                <a href="https://lattes.cnpq.br/2960621805324008" target="_blank" rel="noopener" class="social-pill" style="border-color: #004a80;">
+                    <i class="fa-solid fa-id-card" style="color: #004a80;"></i> Lattes CNPq
+                </a>
+                <a href="curriculo-lattes-rodnil.pdf" target="_blank" class="social-pill" style="border-color: #ef4444;">
+                    <i class="fa-solid fa-file-pdf" style="color: #ef4444;"></i> Lattes (PDF)
+                </a>
+                <a href="https://orcid.org/0009-0008-8548-0520" target="_blank" rel="noopener" class="social-pill">
+                    <i class="fa-brands fa-orcid" style="color: #a6ce39;"></i> ORCID
+                </a>
+                <a href="https://github.com/RodnilLisboa" target="_blank" rel="noopener" class="social-pill">
+                    <i class="fa-brands fa-github"></i> GitHub
+                </a>
+                <a href="https://cienciamakers.com.br/" target="_blank" rel="noopener" class="social-pill">
+                    <i class="fa-solid fa-flask-vial" style="color: var(--primary);"></i> Ciência Makers
+                </a>
+            </div>
+            <div class="footer-links">
+                <a href="index.html" class="footer-link">Início</a>
+                <a href="sobre.html" class="footer-link">Sobre & Trajetória</a>
+                <a href="publicacoes.html" class="footer-link">Publicações</a>
+                <a href="projetos.html" class="footer-link">Projetos Maker</a>
+                <a href="simulacoes.html" class="footer-link">Simulações</a>
+                <a href="jogos.html" class="footer-link">Jogos</a>
+                <a href="palestras.html" class="footer-link">Palestras & Mídia</a>
+                <a href="contato.html" class="footer-link">Contato</a>
+            </div>
+            <p class="footer-copy">
+                &copy; 2026 Prof. Rodnil da Silva Moreira Lisbôa. Currículo Lattes CNPq ID: 2960621805324008. Todos os direitos reservados.
+            </p>
+        </div>
+    </footer>
+    <script src="main.js"></script>
+</body>
+</html>

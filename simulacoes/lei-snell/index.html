@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratório de Óptica: Lei de Snell | Prof. Rodnil Lisbôa</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@700;800&display=swap" rel="stylesheet">
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="simulation-header">
+        <div class="container container-flex">
+            <a href="../../simulacoes.html" class="back-link"><i class="fa-solid fa-arrow-left"></i> Voltar</a>
+            <h1 class="sim-title">Lei de Snell e Refração</h1>
+            <div class="stats-simple">
+                <span id="angle-display" class="badge">θ₁: 45° | θ₂: --</span>
+            </div>
+        </div>
+    </div>
+
+    <main class="sim-main container">
+        <div class="sim-layout">
+            <!-- Sidebar Controls -->
+            <aside class="controls-panel">
+                <div class="control-group">
+                    <label for="medium1">Meio Superior (Meio 1)</label>
+                    <select id="medium1" class="input-select">
+                        <option value="1.0">Vácuo (n = 1.0)</option>
+                        <option value="1.0003" selected>Ar (n = 1.00)</option>
+                        <option value="1.33">Água (n = 1.33)</option>
+                        <option value="1.5">Vidro (n = 1.50)</option>
+                        <option value="2.42">Diamante (n = 2.42)</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label for="medium2">Meio Inferior (Meio 2)</label>
+                    <select id="medium2" class="input-select">
+                        <option value="1.0">Vácuo (n = 1.0)</option>
+                        <option value="1.0003">Ar (n = 1.00)</option>
+                        <option value="1.33" selected>Água (n = 1.33)</option>
+                        <option value="1.5">Vidro (n = 1.50)</option>
+                        <option value="2.42">Diamante (n = 2.42)</option>
+                    </select>
+                </div>
+
+                <div class="theory-box" id="info-box">
+                    <h3>Fenômeno: Refração</h3>
+                    <p id="theory-text">A luz está passando para um meio mais denso, aproximando-se da normal.</p>
+                </div>
+
+                <div class="button-group">
+                    <button id="btn-reset" class="btn btn-secondary"><i class="fa-solid fa-rotate-left"></i> Reiniciar</button>
+                    <button id="btn-normal" class="btn btn-primary"><i class="fa-solid fa-lines-leaning"></i> Ocultar Normal</button>
+                </div>
+                
+                <p class="instruction-text"><i class="fa-solid fa-mouse-pointer"></i> Arraste a fonte de luz para mudar o ângulo.</p>
+            </aside>
+
+            <!-- Main Simulation View -->
+            <section class="visualizer">
+                <div class="canvas-container" id="container-canvas">
+                    <canvas id="opticsCanvas"></canvas>
+                    <div id="label-m1" class="medium-label top">Ar</div>
+                    <div id="label-m2" class="medium-label bottom">Água</div>
+                </div>
+                
+                <div class="data-grid">
+                    <div class="data-card">
+                        <span class="label">Ângulo Crítico</span>
+                        <span class="value" id="val-critical">--</span>
+                    </div>
+                    <div class="data-card">
+                        <span class="label">Velocidade no Meio 2</span>
+                        <span class="value" id="val-speed">0.75c</span>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>

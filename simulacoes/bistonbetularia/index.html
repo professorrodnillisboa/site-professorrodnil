@@ -1,0 +1,69 @@
+<!DoCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulação: Seleção Natural (Biston betularia) | Prof. Rodnil Lisbôa</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="app-container">
+    <aside class="control-panel glass-panel">
+      <div class="header">
+        <a href="../../simulacoes.html" style="text-decoration: none; color: var(--accent-color); font-weight: 600; font-size: 0.8rem; display: block; margin-bottom: 1rem;"><i class="fa-solid fa-arrow-left"></i> VOLTAR AO PORTAL</a>
+        <h1>Seleção Natural</h1>
+        <p class="subtitle">Biston betularia</p>
+      </div>
+
+      <div class="instructions glass-card">
+        <p><strong>Você é o predador!</strong> Clique no maior número de mariposas possvel antes que o tempo acabe.</p>
+      </div>
+
+      <section class="control-group">
+        <label for="pollution-slider">Poluição (Fuligem): <span id="pollution-value">0%</span></label>
+        <input type="range" id="pollution-slider" min="0" max="100" value="0">
+      </section>
+
+      <section class="stats-group">
+        <div class="stat glass-card">
+          <span class="stat-label">Geração</span>
+          <span class="stat-value" id="generation-counter">0</span>
+        </div>
+        <div class="stat glass-card">
+          <span class="stat-label">Tempo Restante</span>
+          <span class="stat-value" id="timer-display">--</span>
+        </div>
+      </section>
+
+      <section class="population-group">
+        <h3>Sobreviventes (<span id="total-pop">40</span>)</h3>
+        <div class="progress-bar-container">
+          <div class="progress-clara" id="bar-clara" style="flex-grow: 50;">Clara (<span id="count-clara">20</span>)</div>
+          <div class="progress-escura" id="bar-escura" style="flex-grow: 50;">escura (<span id="count-escura">20</span>)</div>
+        </div>
+      </section>
+
+      <button id="start-btn" class="primary-btn">Iniciar Caçada!</button>
+    </aside>
+
+    <main class="forest-container">
+      <div id="forest" class="forest">
+        <!-- As mariposas surgem aqui -->
+      </div>
+      
+      <!-- overlay para reprodução -->
+      <div id="overlay" class="overlay glass-panel hidden">
+        <h2 id="overlay-title">Fim da Caçada</h2>
+        <p id="overlay-stats">Sobreviveram X mariposas claras e Y escuras.</p>
+        <p>As sobreviventes se reprodução!</p>
+        <button id="next-gen-btn" class="primary-btn mt-1">Geração Seguinte</button>
+      </div>
+    </main>
+  </div>
+
+  <script src="main.js"></script>
+</body>
+</html>

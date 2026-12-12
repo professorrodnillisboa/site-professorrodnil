@@ -358,3 +358,33 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 });
+
+
+// Botão "Copiar" dos blocos de código das páginas de projeto
+window.copyCode = function (btn) {
+    const container = btn.closest('.code-section');
+    const code = container ? container.querySelector('code').innerText : '';
+    const done = ok => {
+        const originalText = btn.innerText;
+        btn.innerText = ok ? 'Copiado!' : 'Não foi possível copiar';
+        btn.style.background = ok ? '#10b981' : '#ef4444';
+        btn.style.color = 'white';
+        setTimeout(() => {
+            btn.innerText = originalText;
+            btn.style.background = '';
+            btn.style.color = '';
+        }, 2000);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(() => done(true), () => done(false));
+    } else {
+        try {
+            const ta = document.createElement('textarea');
+            ta.value = code;
+            document.body.appendChild(ta);
+            ta.select();
+            done(document.execCommand('copy'));
+            ta.remove();
+        } catch (e) { done(false); }
+    }
+};
