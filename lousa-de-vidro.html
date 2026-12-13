@@ -89,7 +89,7 @@ select{height:40px;max-width:170px;border-radius:9px;border:1px solid var(--line
     <button class="sw" style="--c:#000" data-c="#000000" title="Preto (2)" aria-label="Preto"></button>
   </div>
   <div class="g">
-    <label>Traço <input type="range" id="size" min="2" max="30" value="6"></label>
+    <label>Traço <input type="range" id="size" min="1" max="30" value="3"></label>
     <label>Texto <input type="range" id="tsize" min="32" max="200" value="80"></label>
   </div>
   <div class="g">
@@ -142,7 +142,7 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const stage=$('#stage'), ink=$('#ink'), ctx=ink.getContext('2d'), ed=$('#ed'), ring=$('#ring'), bgimg=$('#bgimg');
 const WHITE='#f4f4f4', BLACK='#000000';
 const SYMS=['√','π','²','³','ⁿ','±','×','÷','·','≈','≠','≤','≥','→','⇒','∞','∫','Σ','Δ','θ','α','β','λ','μ','ω','°','½','∴'];
-const st={mode:'h',tool:'pen',color:WHITE,size:6,tsize:80,ui:false};
+const st={mode:'h',tool:'pen',color:WHITE,size:3,tsize:80,ui:false};
 const pages={h:[],v:[]}, undos={h:[],v:[]}, redos={h:[],v:[]};
 let W=1920,H=1080, cur=null, erasing=false, erasedAny=false, editing=null, dirty=true, img=null, blank='#000';
 let mic=null, micId='', rec=null, chunks=[], counting=false;
