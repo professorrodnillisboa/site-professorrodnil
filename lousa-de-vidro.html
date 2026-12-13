@@ -91,6 +91,8 @@ select{height:40px;max-width:170px;border-radius:9px;border:1px solid var(--line
   <div class="g">
     <label>Traço <input type="range" id="size" min="1" max="30" value="3"></label>
     <label>Texto <input type="range" id="tsize" min="32" max="200" value="80"></label>
+    <label>Suavização <select id="smooth" title="Suaviza a tremedeira do traço (S)"><option value="0">Desligada</option><option value="1">Fraca</option><option value="2" selected>Média</option><option value="3">Forte</option></select></label>
+    <button class="b on" id="vary" title="Traço mais fino quando a mão vai rápido, como caneta de verdade">Traço variável</button>
   </div>
   <div class="g">
     <button class="b" id="undo" title="Desfazer (Ctrl+Z)">↶</button>
@@ -107,7 +109,7 @@ select{height:40px;max-width:170px;border-radius:9px;border:1px solid var(--line
     <button class="b" id="hide" title="Ocultar painel (H)">Ocultar</button>
   </div>
   <div id="sym"></div>
-  <div class="hint">P caneta · T texto · E borracha · 1 branco · 2 preto · botão do meio escreve na outra cor · botão direito apaga · Ctrl+Z desfaz · I imagem · R grava · M formato · H painel · no texto: x^2 → x², sqrt → √, pi → π</div>
+  <div class="hint">P caneta · T texto · E borracha · 1 branco · 2 preto · botão do meio escreve na outra cor · botão direito apaga · Ctrl+Z desfaz · I imagem · R grava · M formato · S suavização · H painel · no texto: x^2 → x², sqrt → √, pi → π</div>
 </div>
 
 <div id="qbar" hidden>
@@ -142,8 +144,10 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const stage=$('#stage'), ink=$('#ink'), ctx=ink.getContext('2d'), ed=$('#ed'), ring=$('#ring'), bgimg=$('#bgimg');
 const WHITE='#f4f4f4', BLACK='#000000';
 const SYMS=['√','π','²','³','ⁿ','±','×','÷','·','≈','≠','≤','≥','→','⇒','∞','∫','Σ','Δ','θ','α','β','λ','μ','ω','°','½','∴'];
-const st={mode:'h',tool:'pen',color:WHITE,size:3,tsize:80,ui:false};
+const st={mode:'h',tool:'pen',color:WHITE,size:3,tsize:80,ui:false,smooth:2,vary:true};
 const pages={h:[],v:[]}, undos={h:[],v:[]}, redos={h:[],v:[]};
+let sm=null, baked=false;
+const bake=document.createElement('canvas'), bctx=bake.getContext('2d');
 let W=1920,H=1080, cur=null, erasing=false, erasedAny=false, editing=null, dirty=true, img=null, blank='#000';
 let mic=null, micId='', rec=null, chunks=[], counting=false;
 const rc=document.createElement('canvas'), rctx=rc.getContext('2d');
@@ -153,7 +157,7 @@ const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clea
 /* ---------- layout ---------- */
 function layout(){
   [W,H]=st.mode==='h'?[1920,1080]:[1080,1920];
-  if(ink.width!==W||ink.height!==H){ink.width=W;ink.height=H;dirty=true}
+  if(ink.width!==W||ink.height!==H){ink.width=W;ink.height=H;changed()}
   const s=Math.min(innerWidth/W,innerHeight/H);
   stage.style.width=W*s+'px';stage.style.height=H*s+'px';
   stage.style.left=(innerWidth-W*s)/2+'px';stage.style.top=(innerHeight-H*s)/2+'px';
@@ -175,9 +179,10 @@ function draw(c,it){
   c.save();c.lineCap='round';c.lineJoin='round';
   if(soft(it.c)){c.shadowColor='rgba(255,255,255,.28)'}
   if(it.t==='s'){
-    path(c,it.p);c.strokeStyle=it.c;c.lineWidth=it.w;
+    c.strokeStyle=it.c;
     if(soft(it.c))c.shadowBlur=it.w*.9;
-    c.stroke();
+    if(it.v&&it.p.length>2)strokeVar(c,it);
+    else{path(c,it.p);c.lineWidth=it.w;c.stroke()}
   }else{
     c.font=font(it.z);c.textBaseline='top';c.fillStyle=it.c;
     if(soft(it.c))c.shadowBlur=it.z*.08;
@@ -185,10 +190,27 @@ function draw(c,it){
   }
   c.restore();
 }
+/* variable-width stroke: each point carries a width factor; ends taper */
+function strokeVar(c,it){
+  const p=it.p,n=p.length;
+  const tp=i=>{let k=.35+.65*Math.min(1,i/4);if(it.done)k=Math.min(k,.35+.65*Math.min(1,(n-1-i)/4));return k};
+  let px=p[0][0],py=p[0][1];
+  for(let i=1;i<n-1;i++){
+    const mx=(p[i][0]+p[i+1][0])/2,my=(p[i][1]+p[i+1][1])/2;
+    c.beginPath();c.moveTo(px,py);c.quadraticCurveTo(p[i][0],p[i][1],mx,my);
+    c.lineWidth=it.w*(p[i][2]??1)*tp(i);c.stroke();px=mx;py=my;
+  }
+  c.beginPath();c.moveTo(px,py);c.lineTo(p[n-1][0],p[n-1][1]);
+  c.lineWidth=it.w*(p[n-1][2]??1)*tp(n-1);c.stroke();
+}
+/* finished strokes live in a cached layer; only the stroke in progress is redrawn */
+function changed(){baked=false;dirty=true}
+function rebake(){bake.width=W;bake.height=H;for(const it of pages[st.mode])draw(bctx,it);baked=true}
 function frame(){
   if(dirty){
+    if(!baked)rebake();
     ctx.clearRect(0,0,W,H);
-    for(const it of pages[st.mode])draw(ctx,it);
+    ctx.drawImage(bake,0,0);
     if(cur)draw(ctx,cur);
     dirty=false;
   }
@@ -203,9 +225,9 @@ function compose(){
 
 /* ---------- history ---------- */
 function snap(){const m=st.mode;undos[m].push(pages[m].slice());if(undos[m].length>200)undos[m].shift();redos[m]=[]}
-function undo(){const m=st.mode;if(!undos[m].length)return;redos[m].push(pages[m]);pages[m]=undos[m].pop();dirty=true}
-function redo(){const m=st.mode;if(!redos[m].length)return;undos[m].push(pages[m]);pages[m]=redos[m].pop();dirty=true}
-function clearAll(){if(!pages[st.mode].length)return;snap();pages[st.mode]=[];dirty=true;toast('Lousa limpa (Ctrl+Z desfaz)')}
+function undo(){const m=st.mode;if(!undos[m].length)return;redos[m].push(pages[m]);pages[m]=undos[m].pop();changed()}
+function redo(){const m=st.mode;if(!redos[m].length)return;undos[m].push(pages[m]);pages[m]=redos[m].pop();changed()}
+function clearAll(){if(!pages[st.mode].length)return;snap();pages[st.mode]=[];changed();toast('Lousa limpa (Ctrl+Z desfaz)')}
 
 /* ---------- pointer ---------- */
 const pos=e=>{const r=ink.getBoundingClientRect();return[(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]};
@@ -216,12 +238,32 @@ function eraseAt(x,y){
     ctx.font=font(it.z);const lines=it.s.split('\n'),w=Math.max(...lines.map(l=>ctx.measureText(l).width)),h=lines.length*it.z*1.15;
     return !(x>it.x-r&&x<it.x+w+r&&y>it.y-r&&y<it.y+h+r);
   });
-  if(pages[m].length!==before){erasedAny=true;dirty=true}
+  if(pages[m].length!==before){erasedAny=true;changed()}
 }
 function moveRing(e){
   if(st.tool!=='eraser'&&!erasing){ring.style.display='none';return}
   const r=stage.getBoundingClientRect(),d=(st.size*2+18)*2*r.width/W;
   Object.assign(ring.style,{display:'block',left:e.clientX-r.left+'px',top:e.clientY-r.top+'px',width:d+'px',height:d+'px'});
+}
+/* stabilizer: the drawn point follows the pointer with a smoothing factor,
+   which removes hand and mouse jitter; speed sets the width factor */
+const ALPHA=[1,.55,.32,.18];
+function startStroke(x,y,t,color){
+  cur={t:'s',p:[[x,y,1]],c:color,w:st.size,v:st.vary,done:false};
+  sm={x,y,rx:x,ry:y,t,f:1};dirty=true;
+}
+function addPoint(x,y,t){
+  const a=ALPHA[st.smooth],dt=Math.max(1,t-sm.t),v=Math.hypot(x-sm.rx,y-sm.ry)/dt;
+  sm.rx=x;sm.ry=y;sm.t=t;
+  sm.f+=(Math.min(1.2,Math.max(.6,1.2-v*.2))-sm.f)*.25;
+  sm.x+=(x-sm.x)*a;sm.y+=(y-sm.y)*a;
+  const l=cur.p[cur.p.length-1];
+  if((l[0]-sm.x)**2+(l[1]-sm.y)**2>2.25){cur.p.push([sm.x,sm.y,sm.f]);dirty=true}
+}
+function endStroke(){
+  /* catch up with the real pointer so the end of the stroke is not cut short */
+  if(st.smooth)for(let i=0;i<8;i++){sm.x+=(sm.rx-sm.x)*.5;sm.y+=(sm.ry-sm.y)*.5;const l=cur.p[cur.p.length-1];if((l[0]-sm.x)**2+(l[1]-sm.y)**2>1)cur.p.push([sm.x,sm.y,sm.f])}
+  cur.done=true;
 }
 ink.addEventListener('contextmenu',e=>e.preventDefault());
 ink.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault()});
@@ -229,23 +271,23 @@ ink.addEventListener('auxclick',e=>e.preventDefault());
 ink.addEventListener('pointerdown',e=>{
   const [x,y]=pos(e);
   if(e.button===2||(e.button===0&&st.tool==='eraser')){if(editing)commitText();ink.setPointerCapture(e.pointerId);erasing=true;erasedAny=false;snap();eraseAt(x,y);moveRing(e);return}
-  if(e.button===1){e.preventDefault();if(editing)commitText();ink.setPointerCapture(e.pointerId);cur={t:'s',p:[[x,y]],c:other(st.color),w:st.size};dirty=true;return}
+  if(e.button===1){e.preventDefault();if(editing)commitText();ink.setPointerCapture(e.pointerId);startStroke(x,y,e.timeStamp,other(st.color));return}
   if(e.button!==0)return;
   if(st.tool==='text'){e.preventDefault();if(editing)commitText();else openEditor(x,y);return}
   if(editing)commitText();
   ink.setPointerCapture(e.pointerId);
-  cur={t:'s',p:[[x,y]],c:st.color,w:st.size};dirty=true;
+  startStroke(x,y,e.timeStamp,st.color);
 });
 ink.addEventListener('pointermove',e=>{
   moveRing(e);
   for(const ev of (e.getCoalescedEvents?e.getCoalescedEvents():[e])){
     const [x,y]=pos(ev);
-    if(cur){const l=cur.p[cur.p.length-1];if((l[0]-x)**2+(l[1]-y)**2>4){cur.p.push([x,y]);dirty=true}}
+    if(cur)addPoint(x,y,ev.timeStamp);
     else if(erasing)eraseAt(x,y);
   }
 });
 const up=()=>{
-  if(cur){snap();pages[st.mode].push(cur);cur=null;dirty=true}
+  if(cur){endStroke();snap();pages[st.mode].push(cur);if(baked)draw(bctx,cur);cur=null;dirty=true}
   if(erasing){erasing=false;if(!erasedAny)undos[st.mode].pop()}
 };
 ink.addEventListener('pointerup',up);ink.addEventListener('pointercancel',up);
@@ -268,7 +310,7 @@ function openEditor(x,y){editing={x,y};ed.value='';ed.hidden=false;placeEditor()
 function commitText(){
   if(!editing)return;
   const txt=fmt(ed.value+'\n').replace(/\s+$/,'');
-  if(txt){snap();pages[st.mode].push({t:'x',x:editing.x,y:editing.y,s:txt,c:st.color,z:st.tsize});dirty=true}
+  if(txt){snap();pages[st.mode].push({t:'x',x:editing.x,y:editing.y,s:txt,c:st.color,z:st.tsize});changed()}
   editing=null;ed.hidden=true;ed.blur();
 }
 ed.addEventListener('input',()=>{
@@ -303,11 +345,17 @@ function setMode(m){
   if(editing)commitText();
   st.mode=m;$$('[data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
   $$('[data-gmode]').forEach(b=>b.classList.toggle('on',b.dataset.gmode===m));
-  dirty=true;layout();
+  changed();layout();
 }
 $$('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 $$('[data-gmode]').forEach(b=>b.onclick=()=>setMode(b.dataset.gmode));
-$('#size').oninput=e=>st.size=+e.target.value;
+const store=(k,v)=>{try{localStorage.setItem('lousa-'+k,v)}catch(e){}}, load=k=>{try{return localStorage.getItem('lousa-'+k)}catch(e){return null}};
+function setSmooth(n){st.smooth=n;$('#smooth').value=n;store('smooth',n)}
+function setVary(on){st.vary=on;$('#vary').classList.toggle('on',on);store('vary',on?1:0)}
+$('#smooth').onchange=e=>setSmooth(+e.target.value);
+$('#vary').onclick=()=>setVary(!st.vary);
+{const a=load('smooth'),b=load('vary'),c=load('size');if(a!==null)setSmooth(+a);if(b!==null)setVary(b==='1');if(c!==null){st.size=+c;$('#size').value=c}}
+$('#size').oninput=e=>{st.size=+e.target.value;store('size',st.size)};
 $('#tsize').oninput=e=>{st.tsize=+e.target.value;if(editing)placeEditor()};
 $('#undo').onclick=undo;$('#redo').onclick=redo;$('#clear').onclick=clearAll;
 $('#png').onclick=()=>ink.toBlob(b=>save(b,`lousa-${st.mode==='h'?'16x9':'9x16'}-${stamp()}.png`));
@@ -395,10 +443,11 @@ addEventListener('keydown',e=>{
   else if(k==='m')setMode(st.mode==='h'?'v':'h');
   else if(k==='f')$('#fs').click();
   else if(k==='i')pick();
+  else if(k==='s'){setSmooth((st.smooth+1)%4);toast('Suavização: '+['desligada','fraca','média','forte'][st.smooth])}
 });
 
 setColor(WHITE);
-document.fonts&&document.fonts.load('600 80px Caveat').then(()=>dirty=true);
+document.fonts&&document.fonts.load('600 80px Caveat').then(changed);
 layout();requestAnimationFrame(frame);
 }
 </script>
