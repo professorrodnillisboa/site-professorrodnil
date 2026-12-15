@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Família Periódica | Prof. Rodnil Lisbôa</title>
+    <meta name="description" content="Jogo de química: os elementos estão caindo! Mande cada um para a sua família da tabela periódica antes que chegue ao chão.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../_comum/jogo.css">
+    <style>
+        .game-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 330px); gap: 14px; width: 100%; align-items: start; }
+        .chute { position: relative; height: clamp(230px, 38vh, 340px); overflow: hidden; background: linear-gradient(#e8f1ff, #fffaf0); }
+        .chute .floor { position: absolute; left: 0; right: 0; bottom: 0; height: 14px; background: repeating-linear-gradient(45deg, #ff5a5f 0 14px, #25203d 14px 28px); }
+        .el { position: absolute; left: 50%; top: 0; width: 112px; height: 124px; margin-left: -56px; background: #fff; border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 4px 0 var(--ink); text-align: center; padding-top: 4px; will-change: transform; }
+        .el .z { font-size: 15px; font-weight: 600; color: var(--muted); line-height: 1; }
+        .el .s { font-size: 50px; font-weight: 700; line-height: 1.05; }
+        .el .n { font-size: 14px; font-weight: 600; line-height: 1.1; }
+        .el.ok { background: var(--green); transition: background .2s; }
+        .el.no { background: var(--red); }
+        .fams { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; width: 100%; margin-top: 12px; }
+        .fams .btn { min-height: 56px; font-size: 15.5px; line-height: 1.15; padding: 6px 8px; }
+        .fams .btn small { display: block; font-size: 12px; font-weight: 500; opacity: .8; }
+        .table { padding: 10px; }
+        .table h3 { margin: 0 0 6px; font-size: 16px; text-align: center; }
+        .pt { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; }
+        .pt div { aspect-ratio: 1; border-radius: 5px; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; background: rgba(37, 32, 61, .07); color: transparent; transition: background .3s, transform .3s; }
+        .pt div.hd { background: transparent; color: var(--muted); font-size: 10.5px; aspect-ratio: auto; padding-bottom: 2px; }
+        .pt div.on { color: var(--ink); border: 2px solid var(--ink); }
+        .pt div.flash { transform: scale(1.35); box-shadow: 0 0 0 3px var(--yellow); z-index: 2; }
+        .pt div.gap { background: transparent; }
+        .legend { font-size: 13px; color: var(--muted); text-align: center; margin: 8px 0 0; }
+        @media (max-width: 760px) { .game-wrap { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<header class="bar">
+    <a href="../../jogos.html">← Jogos</a>
+    <h1>Família Periódica</h1>
+    <div class="hud"><span id="h-lvl">Nível 1</span><span id="h-score">0 pts</span><span id="h-lives">❤️❤️❤️</span></div>
+    <button class="icon" id="b-mute" aria-label="Som">🔊</button>
+</header>
+
+<main class="stage">
+    <div class="game-wrap">
+        <div>
+            <div class="box chute" id="chute"><div class="floor"></div></div>
+            <div class="fams" id="fams"></div>
+        </div>
+        <div class="box table">
+            <h3>Sua tabela periódica</h3>
+            <div class="pt" id="pt"></div>
+            <p class="legend">Cada acerto preenche um elemento na tabela.</p>
+        </div>
+    </div>
+</main>
+
+<section class="screen on" id="s-title">
+    <div class="card">
+        <h2>Família Periódica</h2>
+        <p>Os elementos estão caindo! Toque na família certa antes que cada um chegue ao chão.</p>
+        <p>Elementos da mesma família (mesma coluna da tabela) têm o mesmo número de elétrons na última camada, por isso se comportam de forma parecida.</p>
+        <p id="best"></p>
+        <div class="row"><button class="btn primary" id="b-start">Começar</button></div>
+    </div>
+</section>
+<section class="screen" id="s-level">
+    <div class="card">
+        <h2 id="l-title">Nível 2</h2>
+        <p id="l-text"></p>
+        <div class="row"><button class="btn primary" id="b-cont">Continuar</button></div>
+    </div>
+</section>
+<section class="screen" id="s-end">
+    <div class="card">
+        <h2 id="e-title">Fim de jogo</h2>
+        <p class="big" id="e-score">0</p>
+        <p id="e-text"></p>
+        <div class="row"><button class="btn primary" id="b-again">Jogar de novo</button></div>
+    </div>
+</section>
+
+<script src="../_comum/jogo.js"></script>
+<script>
+{
+    const J = Jogo;
+    const FAM = {
+        1: { n: 'Metais alcalinos', e: 1, c: '#ff9f3d', fact: 'reagem violentamente com a água' },
+        2: { n: 'Alcalinoterrosos', e: 2, c: '#ffd23f', fact: 'o cálcio dos ossos é um deles' },
+        13: { n: 'Família do boro', e: 3, c: '#c7b7ff', fact: 'o alumínio é o metal mais abundante da crosta' },
+        14: { n: 'Família do carbono', e: 4, c: '#9aa0ad', fact: 'carbono e silício fazem quatro ligações' },
+        15: { n: 'Família do nitrogênio', e: 5, c: '#8fd0ff', fact: 'o fósforo está no DNA e nos palitos de fósforo' },
+        16: { n: 'Calcogênios', e: 6, c: '#ff8fa3', fact: 'oxigênio e enxofre formam minérios' },
+        17: { n: 'Halogênios', e: 7, c: '#7ee0a0', fact: 'formam sais com os metais, como o NaCl' },
+        18: { n: 'Gases nobres', e: 8, c: '#b6f0ff', fact: 'quase não reagem com nada' }
+    };
+    const RAW = {
+        1: 'Li 3 Lítio|Na 11 Sódio|K 19 Potássio|Rb 37 Rubídio|Cs 55 Césio|Fr 87 Frâncio',
+        2: 'Be 4 Berílio|Mg 12 Magnésio|Ca 20 Cálcio|Sr 38 Estrôncio|Ba 56 Bário|Ra 88 Rádio',
+        13: 'B 5 Boro|Al 13 Alumínio|Ga 31 Gálio|In 49 Índio|Tl 81 Tálio',
+        14: 'C 6 Carbono|Si 14 Silício|Ge 32 Germânio|Sn 50 Estanho|Pb 82 Chumbo',
+        15: 'N 7 Nitrogênio|P 15 Fósforo|As 33 Arsênio|Sb 51 Antimônio|Bi 83 Bismuto',
+        16: 'O 8 Oxigênio|S 16 Enxofre|Se 34 Selênio|Te 52 Telúrio|Po 84 Polônio',
+        17: 'F 9 Flúor|Cl 17 Cloro|Br 35 Bromo|I 53 Iodo|At 85 Astato',
+        18: 'He 2 Hélio|Ne 10 Neônio|Ar 18 Argônio|Kr 36 Criptônio|Xe 54 Xenônio|Rn 86 Radônio'
+    };
+    const period = z => z <= 2 ? 1 : z <= 10 ? 2 : z <= 18 ? 3 : z <= 36 ? 4 : z <= 54 ? 5 : z <= 86 ? 6 : 7;
+    const ELS = [];
+    Object.entries(RAW).forEach(([g, s]) => s.split('|').forEach(x => { const [sym, z, ...n] = x.split(' '); ELS.push({ s: sym, z: +z, n: n.join(' '), g: +g, p: period(+z) }); }));
+    const COLS = [1, 2, 13, 14, 15, 16, 17, 18];
+    const LEVELS = [
+        { fams: [1, 2, 17, 18], count: 12, time: 7.5, text: '' },
+        { fams: [1, 2, 15, 16, 17, 18], count: 14, time: 6.5, text: 'Chegaram os calcogênios (grupo 16) e a família do nitrogênio (grupo 15). E os elementos caem mais rápido.' },
+        { fams: COLS, count: 16, time: 5.5, text: 'Agora a tabela inteira dos grupos principais: entram as famílias do boro (13) e do carbono (14).' }
+    ];
+
+    // tabela periódica
+    const pt = J.$('pt'), cells = {};
+    COLS.forEach(g => { const d = document.createElement('div'); d.className = 'hd'; d.textContent = g; pt.appendChild(d); });
+    for (let p = 1; p <= 7; p++) COLS.forEach(g => {
+        const d = document.createElement('div'), el = ELS.find(e => e.g === g && e.p === p);
+        if (p === 1 && g === 1) { d.textContent = 'H'; d.className = 'on'; d.style.background = '#fff'; d.title = 'Hidrogênio: fica no grupo 1, mas não é metal alcalino'; }
+        else if (!el) d.className = 'gap';
+        else { d.textContent = el.s; cells[el.s] = d; }
+        pt.appendChild(d);
+    });
+
+    const st = { lvl: 0, score: 0, lives: 3, queue: [], cur: null, y: 0, t: 0, running: false, done: 0 };
+    const chute = J.$('chute'), famBox = J.$('fams');
+
+    function setFams() {
+        famBox.innerHTML = '';
+        LEVELS[st.lvl].fams.forEach(g => {
+            const b = document.createElement('button'); b.className = 'btn'; b.style.background = FAM[g].c;
+            b.innerHTML = `${FAM[g].n}<small>grupo ${g}</small>`; b.onclick = () => answer(g); famBox.appendChild(b);
+        });
+    }
+    function hud() {
+        J.$('h-lvl').textContent = 'Nível ' + (st.lvl + 1);
+        J.$('h-score').textContent = st.score + ' pts';
+        J.$('h-lives').textContent = '❤️'.repeat(Math.max(0, st.lives)) + '🤍'.repeat(3 - Math.max(0, st.lives));
+    }
+    function startLevel(i) {
+        st.lvl = i; const L = LEVELS[i];
+        const pool = ELS.filter(e => L.fams.includes(e.g)).sort(() => Math.random() - .5);
+        st.queue = pool.slice(0, L.count); st.done = 0;
+        setFams(); hud(); J.hideAll(); st.running = true; spawn();
+    }
+    function spawn() {
+        if (!st.queue.length) { levelDone(); return; }
+        const e = st.queue.shift();
+        const d = document.createElement('div'); d.className = 'el';
+        d.innerHTML = `<div class="z">${e.z}</div><div class="s">${e.s}</div><div class="n">${e.n}</div>`;
+        chute.appendChild(d);
+        st.cur = { e, d, x: (Math.random() - .5) * Math.max(0, chute.clientWidth - 140) }; st.t = 0;
+    }
+    function answer(g) {
+        const c = st.cur; if (!c || !st.running) return;
+        st.cur = null;
+        const ok = g === c.e.g, F = FAM[c.e.g];
+        if (ok) {
+            const bonus = Math.round(10 * Math.max(0, 1 - st.t / LEVELS[st.lvl].time));
+            st.score += 10 + bonus; J.good(); c.d.classList.add('ok');
+            const cell = cells[c.e.s]; cell.classList.add('on', 'flash'); cell.style.background = F.c; setTimeout(() => cell.classList.remove('flash'), 700);
+            J.toast(`${c.e.n}: grupo ${c.e.g} (${F.n.toLowerCase()}), ${F.e} elétron${F.e > 1 ? 's' : ''} na última camada${c.e.s === 'He' ? ' (o hélio tem só 2)' : ''}.`, 'good', 2200);
+        } else {
+            st.lives--; J.bad(); c.d.classList.add('no');
+            J.toast(`${c.e.n} fica no grupo ${c.e.g} (${F.n.toLowerCase()}): ${F.fact}.`, 'bad', 3200);
+        }
+        hud();
+        setTimeout(() => c.d.remove(), 350);
+        if (st.lives <= 0) { gameOver(); return; }
+        setTimeout(() => { if (st.running) spawn(); }, ok ? 450 : 1100);
+    }
+    function levelDone() {
+        st.running = false;
+        if (st.lvl + 1 < LEVELS.length) {
+            J.$('l-title').textContent = `Nível ${st.lvl + 2}`;
+            J.$('l-text').textContent = LEVELS[st.lvl + 1].text;
+            J.show('s-level');
+        } else end(true);
+    }
+    function gameOver() { st.running = false; setTimeout(() => end(false), 900); }
+    function end(won) {
+        const best = J.best('familia', st.score), filled = Object.values(cells).filter(c => c.classList.contains('on')).length;
+        J.$('e-title').textContent = won ? 'Tabela completa!' : 'Fim de jogo';
+        J.$('e-score').textContent = st.score + ' pts';
+        J.$('e-text').textContent = `Você colocou ${filled} elementos na tabela. Recorde: ${best} pts.`;
+        J.show('s-end');
+    }
+    function reset() {
+        st.score = 0; st.lives = 3;
+        Object.values(cells).forEach(c => { c.classList.remove('on'); c.style.background = ''; });
+        chute.querySelectorAll('.el').forEach(e => e.remove()); st.cur = null;
+        startLevel(0);
+    }
+    J.$('best').textContent = J.best('familia') ? 'Seu recorde: ' + J.best('familia') + ' pts' : '';
+    J.$('b-start').onclick = reset; J.$('b-again').onclick = reset;
+    J.$('b-cont').onclick = () => startLevel(st.lvl + 1);
+    J.$('b-mute').onclick = () => { J.muted = !J.muted; J.$('b-mute').textContent = J.muted ? '🔇' : '🔊'; };
+    // teclado: 1–8 escolhem os botões
+    window.addEventListener('keydown', e => { const i = parseInt(e.key, 10) - 1; const fams = LEVELS[st.lvl].fams; if (i >= 0 && i < fams.length) answer(fams[i]); });
+
+    let last = performance.now();
+    function loop(now) {
+        const dt = Math.min(0.05, (now - last) / 1000); last = now;
+        const c = st.cur;
+        if (c && st.running) {
+            st.t += dt;
+            const H = chute.clientHeight - 14 - 128, k = st.t / LEVELS[st.lvl].time;
+            c.d.style.transform = `translate(${c.x}px, ${k * H}px) rotate(${Math.sin(st.t * 2) * 4}deg)`;
+            if (k >= 1) {
+                st.cur = null; st.lives--; J.bad(); c.d.classList.add('no'); hud();
+                const F = FAM[c.e.g];
+                J.toast(`Caiu! ${c.e.n} fica no grupo ${c.e.g} (${F.n.toLowerCase()}).`, 'bad', 2600);
+                setTimeout(() => c.d.remove(), 400);
+                if (st.lives <= 0) gameOver(); else setTimeout(() => { if (st.running) spawn(); }, 1100);
+            }
+        }
+        requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+    window.__FAM = { st, ELS, answer, startLevel, reset };
+}
+</script>
+</body>
+</html>

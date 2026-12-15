@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Fábrica de Moléculas | Prof. Rodnil Lisbôa</title>
+    <meta name="description" content="Jogo de química: monte moléculas ligando átomos e respeitando quantas ligações cada elemento faz. Água, metano, gás carbônico, etanol e mais.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../_comum/jogo.css">
+    <style>
+        .target { display: flex; align-items: center; gap: 14px; background: #fff; border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 4px 0 var(--ink); padding: 8px 16px; width: 100%; }
+        .target .f { font-size: clamp(28px, 6vw, 40px); font-weight: 700; line-height: 1; }
+        .target .n { flex: 1; font-size: 17px; font-weight: 600; line-height: 1.2; }
+        .target .n small { display: block; font-weight: 500; color: var(--muted); font-size: 14px; }
+        .palette { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+        .atom-btn { width: 64px; height: 64px; border-radius: 50%; font: 700 22px 'Fredoka', sans-serif; border: 3px solid var(--ink); box-shadow: 0 3px 0 var(--ink); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+        .atom-btn small { font-size: 11px; font-weight: 600; margin-top: 2px; }
+        .atom-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+        .tools { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+        .help { color: var(--muted); font-size: 14.5px; text-align: center; margin: 0; max-width: 640px; }
+    </style>
+</head>
+<body>
+<header class="bar">
+    <a href="../../jogos.html">← Jogos</a>
+    <h1>Fábrica de Moléculas</h1>
+    <div class="hud"><span id="h-n">1/14</span><span id="h-score">0 pts</span><span id="h-time">0 s</span></div>
+    <button class="icon" id="b-mute" aria-label="Som">🔊</button>
+</header>
+
+<main class="stage">
+    <div class="target"><div class="f" id="t-f">H₂O</div><div class="n" id="t-n">Água<small>Monte esta molécula</small></div></div>
+    <div class="palette" id="palette"></div>
+    <div class="box" style="width:100%"><canvas class="game" id="cv" aria-label="Bancada de montagem"></canvas></div>
+    <div class="tools">
+        <button class="btn" id="b-clear">Limpar bancada</button>
+        <button class="btn" id="b-skip">Pular molécula</button>
+    </div>
+    <p class="help">Toque num elemento para colocá-lo na bancada. Arraste um átomo até outro para criar uma ligação; repita para ligação dupla ou tripla. Toque numa ligação para desfazê-la e arraste um átomo até a lixeira para removê-lo. Os pontinhos mostram quantas ligações ainda faltam.</p>
+</main>
+
+<section class="screen on" id="s-title">
+    <div class="card">
+        <h2>Fábrica de Moléculas</h2>
+        <p>Cada elemento faz um número certo de ligações:</p>
+        <p style="font-size:19px"><b>H</b> faz 1 · <b>O</b> faz 2 · <b>N</b> faz 3 · <b>C</b> faz 4 · <b>Cl</b> faz 1</p>
+        <p>Monte 14 moléculas, da água ao etanol. Quanto mais rápido, mais pontos.</p>
+        <p id="best"></p>
+        <div class="row"><button class="btn primary" id="b-start">Começar</button></div>
+    </div>
+</section>
+
+<section class="screen" id="s-ok">
+    <div class="card">
+        <h2 id="o-title">Molécula pronta!</h2>
+        <p class="big" id="o-pts">+90</p>
+        <div class="fact" id="o-fact"></div>
+        <div class="row"><button class="btn primary" id="b-next">Próxima</button></div>
+    </div>
+</section>
+
+<section class="screen" id="s-end">
+    <div class="card">
+        <h2>Fábrica fechada!</h2>
+        <p class="big" id="e-score">0</p>
+        <p id="e-text"></p>
+        <div class="row"><button class="btn primary" id="b-again">Jogar de novo</button></div>
+    </div>
+</section>
+
+<script src="../_comum/jogo.js"></script>
+<script>
+{
+    const J = Jogo, cv = J.$('cv');
+    let LW = 960, LH = 520, ctx;
+    const R = 30;
+    function resize() {
+        const narrow = (cv.parentElement.clientWidth || 960) < 640;
+        LW = narrow ? 480 : 960; LH = narrow ? 560 : 520;
+        TRASH.x = LW - 56; TRASH.y = LH - 56;
+        ({ ctx } = J.fit(cv, LW, LH));
+        st.atoms.forEach(a => { a.x = Math.min(a.x, LW - R); a.y = Math.min(a.y, LH - R); });
+    }
+
+    const EL = {
+        H: { v: 1, c: '#ffffff', t: '#25203d', name: 'hidrogênio' },
+        C: { v: 4, c: '#4a4a58', t: '#ffffff', name: 'carbono' },
+        N: { v: 3, c: '#3d6ff0', t: '#ffffff', name: 'nitrogênio' },
+        O: { v: 2, c: '#ff5a5f', t: '#ffffff', name: 'oxigênio' },
+        Cl: { v: 1, c: '#3fcf8e', t: '#25203d', name: 'cloro' }
+    };
+    const MOLS = [
+        { f: 'H₂', n: 'Gás hidrogênio', c: { H: 2 }, fact: 'Dois átomos de hidrogênio compartilham um par de elétrons. É a molécula mais simples que existe e o combustível das estrelas.' },
+        { f: 'H₂O', n: 'Água', c: { H: 2, O: 1 }, fact: 'O oxigênio faz duas ligações simples. Os pares de elétrons que sobram nele deixam a molécula em forma de V, e é por isso que a água é polar.' },
+        { f: 'HCl', n: 'Cloreto de hidrogênio', c: { H: 1, Cl: 1 }, fact: 'Dissolvido em água, vira o ácido clorídrico, o mesmo ácido presente no suco gástrico do estômago.' },
+        { f: 'O₂', n: 'Gás oxigênio', c: { O: 2 }, fact: 'Para completar duas ligações cada, os oxigênios fazem uma ligação dupla entre si.' },
+        { f: 'NH₃', n: 'Amônia', c: { N: 1, H: 3 }, fact: 'O nitrogênio faz três ligações. A amônia é a base da produção de fertilizantes no mundo inteiro.' },
+        { f: 'CH₄', n: 'Metano', c: { C: 1, H: 4 }, fact: 'O carbono faz quatro ligações, apontadas para os vértices de um tetraedro. O metano é o principal componente do gás natural.' },
+        { f: 'CO₂', n: 'Gás carbônico', c: { C: 1, O: 2 }, fact: 'O carbono faz duas ligações duplas, uma com cada oxigênio: O=C=O. A molécula é linear.' },
+        { f: 'N₂', n: 'Gás nitrogênio', c: { N: 2 }, fact: 'Uma ligação tripla, muito forte. Por isso o N₂, que forma 78% do ar, quase não reage.' },
+        { f: 'HCN', n: 'Cianeto de hidrogênio', c: { H: 1, C: 1, N: 1 }, fact: 'Carbono e nitrogênio fazem uma ligação tripla: H–C≡N. É um gás muito tóxico.' },
+        { f: 'C₂H₄', n: 'Eteno', c: { C: 2, H: 4 }, fact: 'Os carbonos fazem uma ligação dupla. O eteno é o hormônio vegetal que faz as frutas amadurecerem e a matéria-prima do polietileno.' },
+        { f: 'CH₂O', n: 'Metanal (formol)', c: { C: 1, H: 2, O: 1 }, fact: 'O carbono faz ligação dupla com o oxigênio, formando o grupo dos aldeídos.' },
+        { f: 'C₂H₂', n: 'Etino (acetileno)', c: { C: 2, H: 2 }, fact: 'Uma ligação tripla entre os carbonos. Queimado com oxigênio, chega a cerca de 3000 °C nos maçaricos de solda.' },
+        { f: 'CH₄O', n: 'Metanol', c: { C: 1, H: 4, O: 1 }, fact: 'O grupo –OH ligado ao carbono caracteriza os álcoois. O metanol é tóxico: pode causar cegueira se ingerido.' },
+        { f: 'C₂H₆O', n: 'Etanol', c: { C: 2, H: 6, O: 1 }, fact: 'O álcool da cana-de-açúcar, usado como combustível no Brasil. Com a mesma fórmula existe outra molécula, o éter dimetílico: são isômeros.' }
+    ];
+
+    const st = { i: 0, atoms: [], bonds: [], score: 0, t0: 0, done: false, drag: null, nextId: 1 };
+    const pal = J.$('palette');
+    Object.entries(EL).forEach(([s, e]) => {
+        const b = document.createElement('button'); b.className = 'atom-btn'; b.style.background = e.c; b.style.color = e.t;
+        b.innerHTML = `${s}<small>${e.v} lig.</small>`; b.setAttribute('aria-label', `Adicionar ${e.name}`);
+        b.onclick = () => addAtom(s); pal.appendChild(b);
+    });
+
+    const TRASH = { x: LW - 56, y: LH - 56, r: 40 };
+    window.addEventListener('resize', resize); resize();
+    function addAtom(s) {
+        if (st.done) return;
+        if (st.atoms.length >= 14) { J.toast('A bancada está cheia.'); return; }
+        let best = null;
+        for (let k = 0; k < 80; k++) {
+            const x = 60 + Math.random() * (LW - 180), y = 60 + Math.random() * (LH - 150);
+            const d = Math.min(...st.atoms.map(a => Math.hypot(a.x - x, a.y - y)), 999);
+            if (!best || d > best.d) best = { x, y, d };
+            if (d > 110) break;
+        }
+        st.atoms.push({ id: st.nextId++, s, x: best.x, y: best.y, pop: 0 });
+        J.beep(440 + EL[s].v * 90, .06, 'triangle', .08);
+        check();
+    }
+    const used = a => st.bonds.reduce((n, b) => n + (b.a === a.id || b.b === a.id ? b.o : 0), 0);
+    const bondOf = (a, b) => st.bonds.find(x => (x.a === a.id && x.b === b.id) || (x.a === b.id && x.b === a.id));
+    function link(a, b) {
+        if (used(a) >= EL[a.s].v || used(b) >= EL[b.s].v) { J.bad(); J.toast(`O ${EL[used(a) >= EL[a.s].v ? a.s : b.s].name} já fez todas as ligações que pode.`, 'bad'); return; }
+        const bd = bondOf(a, b);
+        if (bd) { if (bd.o >= 3) { J.toast('Ligação tripla é o máximo.'); return; } bd.o++; }
+        else st.bonds.push({ a: a.id, b: b.id, o: 1 });
+        J.beep(700, .06, 'sine', .1); check();
+    }
+
+    function check() {
+        const M = MOLS[st.i];
+        const cnt = {}; st.atoms.forEach(a => cnt[a.s] = (cnt[a.s] || 0) + 1);
+        const same = Object.keys(EL).every(s => (cnt[s] || 0) === (M.c[s] || 0));
+        if (!same || st.atoms.length === 0) return;
+        if (!st.atoms.every(a => used(a) === EL[a.s].v)) return;
+        // conectada?
+        const seen = new Set([st.atoms[0].id]), q = [st.atoms[0].id];
+        while (q.length) { const id = q.pop(); st.bonds.forEach(b => { const o = b.a === id ? b.b : b.b === id ? b.a : null; if (o && !seen.has(o)) { seen.add(o); q.push(o); } }); }
+        if (seen.size !== st.atoms.length) return;
+        success();
+    }
+    function success() {
+        st.done = true; J.good();
+        const secs = (performance.now() - st.t0) / 1000, pts = Math.max(20, Math.round(100 - secs * 1.5));
+        st.score += pts; J.$('h-score').textContent = st.score + ' pts';
+        const M = MOLS[st.i];
+        let title = 'Pronto: ' + M.n.toLowerCase().replace('(formol)', '(formol)'), fact = M.fact;
+        if (M.f === 'C₂H₆O') {
+            const byId = new Map(st.atoms.map(a => [a.id, a]));
+            const oh = st.bonds.some(b => { const x = byId.get(b.a).s + byId.get(b.b).s; return x === 'OH' || x === 'HO'; });
+            if (!oh) { title = 'Pronto: éter dimetílico!'; fact = 'Você montou CH₃–O–CH₃, o éter dimetílico. Tem a mesma fórmula do etanol (C₂H₆O), mas os átomos estão arrumados de outro jeito: são isômeros, com propriedades diferentes. Também vale!'; }
+        }
+        st.atoms.forEach(a => a.pop = 1);
+        J.$('o-title').textContent = title; J.$('o-pts').textContent = '+' + pts; J.$('o-fact').textContent = fact;
+        J.$('b-next').textContent = st.i + 1 === MOLS.length ? 'Ver pontuação' : 'Próxima';
+        setTimeout(() => J.show('s-ok'), 700);
+    }
+    function load(i) {
+        st.i = i; st.atoms = []; st.bonds = []; st.done = false; st.t0 = performance.now();
+        const M = MOLS[i]; J.$('t-f').textContent = M.f; J.$('t-n').innerHTML = M.n + '<small>Monte esta molécula</small>';
+        J.$('h-n').textContent = `${i + 1}/${MOLS.length}`; J.hideAll();
+    }
+    function next() {
+        if (st.i + 1 < MOLS.length) load(st.i + 1);
+        else {
+            const best = J.best('moleculas', st.score);
+            J.$('e-score').textContent = st.score + ' pts';
+            J.$('e-text').textContent = `Seu recorde: ${best} pts. A química toda se resume a isto: átomos compartilhando elétrons até cada um ficar estável.`;
+            J.show('s-end');
+        }
+    }
+    J.$('best').textContent = J.best('moleculas') ? `Seu recorde: ${J.best('moleculas')} pts` : '';
+    J.$('b-start').onclick = () => { st.score = 0; J.$('h-score').textContent = '0 pts'; load(0); };
+    J.$('b-again').onclick = () => { st.score = 0; J.$('h-score').textContent = '0 pts'; load(0); };
+    J.$('b-next').onclick = next;
+    J.$('b-skip').onclick = () => { if (!st.done) next(); };
+    J.$('b-clear').onclick = () => { if (!st.done) { st.atoms = []; st.bonds = []; } };
+    J.$('b-mute').onclick = () => { J.muted = !J.muted; J.$('b-mute').textContent = J.muted ? '🔇' : '🔊'; };
+
+    // ----- ponteiro
+    const atomAt = (p, skip) => st.atoms.find(a => a !== skip && Math.hypot(a.x - p.x, a.y - p.y) < R + 6);
+    function bondAt(p) {
+        const byId = new Map(st.atoms.map(a => [a.id, a]));
+        return st.bonds.find(b => { const A = byId.get(b.a), B = byId.get(b.b); const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2; return Math.hypot(mx - p.x, my - p.y) < 22; });
+    }
+    cv.addEventListener('pointerdown', e => {
+        if (st.done) return;
+        const p = J.pos(cv, e, LW), a = atomAt(p);
+        if (a) { st.drag = { a, sx: a.x, sy: a.y, dx: p.x - a.x, dy: p.y - a.y, moved: false }; cv.setPointerCapture(e.pointerId); return; }
+        const b = bondAt(p);
+        if (b) { b.o--; if (b.o <= 0) st.bonds = st.bonds.filter(x => x !== b); J.beep(300, .06, 'triangle', .08); }
+    });
+    cv.addEventListener('pointermove', e => {
+        const d = st.drag; if (!d) return;
+        const p = J.pos(cv, e, LW);
+        d.a.x = Math.max(R, Math.min(LW - R, p.x - d.dx)); d.a.y = Math.max(R, Math.min(LH - R, p.y - d.dy));
+        if (Math.hypot(d.a.x - d.sx, d.a.y - d.sy) > 6) d.moved = true;
+    });
+    function up() {
+        const d = st.drag; if (!d) return; st.drag = null;
+        if (Math.hypot(d.a.x - TRASH.x, d.a.y - TRASH.y) < TRASH.r + 10) {
+            st.atoms = st.atoms.filter(a => a !== d.a); st.bonds = st.bonds.filter(b => b.a !== d.a.id && b.b !== d.a.id); J.beep(180, .1, 'square', .05); return;
+        }
+        const other = atomAt(d.a, d.a);
+        if (other && d.moved) { d.a.x = d.sx; d.a.y = d.sy; link(d.a, other); }
+    }
+    cv.addEventListener('pointerup', up);
+    cv.addEventListener('pointercancel', up);
+
+    // ----- desenho
+    function draw(t) {
+        ctx.fillStyle = '#fffaf0'; ctx.fillRect(0, 0, LW, LH);
+        ctx.fillStyle = 'rgba(37,32,61,.06)';
+        for (let x = 20; x < LW; x += 40) for (let y = 20; y < LH; y += 40) { ctx.beginPath(); ctx.arc(x, y, 2, 0, 7); ctx.fill(); }
+        // lixeira
+        const near = st.drag && Math.hypot(st.drag.a.x - TRASH.x, st.drag.a.y - TRASH.y) < TRASH.r + 10;
+        J.circle(ctx, TRASH.x, TRASH.y, TRASH.r, near ? '#ff5a5f' : '#efe6d6', 3);
+        J.rr(ctx, TRASH.x - 14, TRASH.y - 10, 28, 30, 4); J.fs(ctx, '#fff', 2.5);
+        J.rr(ctx, TRASH.x - 18, TRASH.y - 17, 36, 7, 3); J.fs(ctx, '#fff', 2.5);
+        const byId = new Map(st.atoms.map(a => [a.id, a]));
+        // ligações
+        for (const b of st.bonds) {
+            const A = byId.get(b.a), B = byId.get(b.b), dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+            for (let k = 0; k < b.o; k++) {
+                const off = (k - (b.o - 1) / 2) * 11;
+                ctx.beginPath(); ctx.moveTo(A.x + nx * off, A.y + ny * off); ctx.lineTo(B.x + nx * off, B.y + ny * off);
+                J.line(ctx, 8); ctx.stroke(); J.line(ctx, 4, '#c9c3b6'); ctx.stroke();
+            }
+        }
+        // linha de arraste
+        if (st.drag && st.drag.moved) {
+            const o = atomAt(st.drag.a, st.drag.a);
+            if (o) { ctx.setLineDash([6, 6]); J.line(ctx, 3, '#3d6ff0'); ctx.beginPath(); ctx.arc(o.x, o.y, R + 10, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+        }
+        // átomos
+        for (const a of st.atoms) {
+            const e = EL[a.s], s = 1 + (a.pop ? 0.12 * Math.sin(t * 10) : 0);
+            const free = e.v - used(a);
+            ctx.save(); ctx.translate(a.x, a.y); ctx.scale(s, s);
+            J.circle(ctx, 0, 0, R, e.c, 3);
+            ctx.beginPath(); ctx.arc(-R * 0.35, -R * 0.35, R * 0.22, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fill();
+            J.text(ctx, a.s, 0, 1, a.s.length > 1 ? 22 : 26, e.t, 'center', 700);
+            for (let k = 0; k < free; k++) { const ang = -Math.PI / 2 + k * Math.PI * 2 / e.v; J.circle(ctx, Math.cos(ang) * (R + 9), Math.sin(ang) * (R + 9), 5, '#ffd23f', 2); }
+            ctx.restore();
+        }
+        if (!st.atoms.length) J.text(ctx, 'Toque nos elementos acima para começar', LW / 2, LH / 2, 22, 'rgba(37,32,61,.35)');
+        if (!st.done && st.t0) J.$('h-time').textContent = Math.floor((performance.now() - st.t0) / 1000) + ' s';
+    }
+    function loop(now) { draw(now / 1000); requestAnimationFrame(loop); }
+    requestAnimationFrame(loop);
+
+    window.__MOL = { st, MOLS, load, addAtom, link, check };
+}
+</script>
+</body>
+</html>

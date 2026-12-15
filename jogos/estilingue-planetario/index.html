@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Estilingue Planetário | Prof. Rodnil Lisbôa</title>
+    <meta name="description" content="Jogo de física: derrube os invasores com um estilingue na Terra, na Lua, em Marte e em Júpiter. Cada planeta tem uma gravidade diferente.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../_comum/jogo.css">
+    <style>
+        .info { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; width: 100%; }
+        .info .read { background: #fff; border: 2.5px solid var(--ink); border-radius: 14px; padding: 6px 12px; min-width: 120px; text-align: center; }
+        .info .read span { display: block; font-size: 12.5px; color: var(--muted); }
+        .info .read b { font-size: 19px; font-variant-numeric: tabular-nums; }
+        .hint { color: var(--muted); font-size: 14.5px; text-align: center; margin: 0; }
+        .levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+        .levels .btn { padding: 6px 4px; font-size: 14px; line-height: 1.2; }
+        .levels .btn small { display: block; font-size: 12px; color: #a07a00; letter-spacing: 1px; }
+    </style>
+</head>
+<body>
+<header class="bar">
+    <a href="../../jogos.html">← Jogos</a>
+    <h1>Estilingue Planetário</h1>
+    <div class="hud"><span id="h-lvl">Fase 1</span><span id="h-g">g = 9,8 m/s²</span><span id="h-rocks">●●●</span></div>
+    <button class="icon" id="b-mute" aria-label="Som">🔊</button>
+</header>
+
+<main class="stage">
+    <div class="box" style="width:100%"><canvas class="game" id="cv" aria-label="Estilingue e invasores"></canvas></div>
+    <div class="info">
+        <div class="read"><span>Velocidade</span><b id="r-v">–</b></div>
+        <div class="read"><span>Ângulo</span><b id="r-a">–</b></div>
+        <div class="read"><span>Alcance</span><b id="r-x">–</b></div>
+        <div class="read"><span>Tempo de voo</span><b id="r-t">–</b></div>
+    </div>
+    <p class="hint">Puxe a pedra para trás e solte. No teclado: ↑ ↓ ajustam o ângulo, ← → a força e Espaço lança.</p>
+</main>
+
+<section class="screen on" id="s-title">
+    <div class="card">
+        <h2>Estilingue Planetário</h2>
+        <p>Invasores pegaram carona pelo Sistema Solar. Derrube todos com o estilingue, mas atenção: em cada lugar a gravidade é diferente, e a mesma puxada leva a pedra a distâncias muito diferentes.</p>
+        <div class="levels" id="levels"></div>
+        <div class="row"><button class="btn primary" id="b-start">Jogar</button></div>
+    </div>
+</section>
+
+<section class="screen" id="s-intro">
+    <div class="card">
+        <h2 id="i-title">Terra</h2>
+        <p class="big" id="i-g">9,8 m/s²</p>
+        <div class="fact" id="i-fact"></div>
+        <div class="row"><button class="btn primary" id="b-go">Começar</button></div>
+    </div>
+</section>
+
+<section class="screen" id="s-end">
+    <div class="card">
+        <h2 id="e-title">Fase concluída!</h2>
+        <div class="stars" id="e-stars">★★★</div>
+        <p id="e-text"></p>
+        <div class="row">
+            <button class="btn" id="b-retry">Repetir</button>
+            <button class="btn primary" id="b-next">Próxima fase</button>
+        </div>
+    </div>
+</section>
+
+<script src="../_comum/jogo.js"></script>
+<script>
+{
+    const J = Jogo, cv = J.$('cv');
+    const LW = 960, LH = 540, GROUND = 470, X0 = 80, WORLD = 60, PPM = (LW - X0 - 40) / WORLD, H0 = 2, VMAX = 22, PULL = 110;
+    let ctx;
+    function resize() { ({ ctx } = J.fit(cv, LW, LH)); }
+    window.addEventListener('resize', resize); resize();
+
+    const PLANETS = {
+        terra: { name: 'Terra', g: 9.8, speed: 1, sky: ['#9fd8ff', '#e6f6ff'], ground: '#7cc36a', dirt: '#a9744f',
+            fact: 'Na Terra, a gravidade acelera a pedra para baixo a 9,8 m/s². A cada segundo de queda, a velocidade vertical aumenta cerca de 35 km/h.' },
+        lua: { name: 'Lua', g: 1.62, speed: 2.5, sky: ['#101528', '#2a2f4f'], ground: '#c9c9d2', dirt: '#8f8fa0',
+            fact: 'Na Lua, a gravidade é cerca de 6 vezes menor que na Terra e não há ar. Uma puxada fraquinha já leva a pedra longe. O tempo aqui passa 2,5 vezes mais rápido no vídeo para você não esperar tanto.' },
+        marte: { name: 'Marte', g: 3.71, speed: 1.5, sky: ['#f0b48a', '#fbe0c8'], ground: '#d0643c', dirt: '#8c3a22',
+            fact: 'Em Marte, a gravidade é 3,71 m/s², pouco mais de um terço da terrestre. O vídeo aqui passa 1,5 vez mais rápido.' },
+        jupiter: { name: 'Júpiter', g: 24.79, speed: 1, sky: ['#e8c9a0', '#fff1dc'], ground: '#b98a5a', dirt: '#7d5634',
+            fact: 'Júpiter não tem chão sólido; imagine uma plataforma flutuando nas nuvens. A gravidade lá é 2,5 vezes a da Terra: a pedra cai rápido e vai perto.' }
+    };
+    // alvos: {x, y, r}; blocos: {x, y, w, h} (x à esquerda, y = base, em metros)
+    const LEVELS = [
+        { p: 'terra', rocks: 3, targets: [{ x: 30, y: 0 }], blocks: [] },
+        { p: 'terra', rocks: 3, targets: [{ x: 30, y: 0 }, { x: 40, y: 9 }], blocks: [{ x: 17, y: 0, w: 2, h: 8 }, { x: 36.5, y: 8, w: 7, h: 1 }] },
+        { p: 'lua', rocks: 4, targets: [{ x: 40, y: 0 }, { x: 53, y: 6 }], blocks: [{ x: 50.5, y: 0, w: 5, h: 6 }] },
+        { p: 'lua', rocks: 4, targets: [{ x: 35, y: 0 }, { x: 51, y: 15 }], blocks: [{ x: 24, y: 0, w: 2, h: 20 }, { x: 47, y: 14, w: 8, h: 1 }] },
+        { p: 'marte', rocks: 3, targets: [{ x: 25, y: 0 }, { x: 45, y: 0 }], blocks: [{ x: 33, y: 0, w: 2, h: 5 }] },
+        { p: 'marte', rocks: 3, targets: [{ x: 29, y: 0 }, { x: 51, y: 10 }], blocks: [{ x: 15, y: 11, w: 20, h: 1.2 }, { x: 48, y: 0, w: 6, h: 10 }] },
+        { p: 'jupiter', rocks: 3, targets: [{ x: 11, y: 0 }, { x: 17, y: 0 }], blocks: [] },
+        { p: 'jupiter', rocks: 3, targets: [{ x: 13, y: 0 }, { x: 17, y: 3 }], blocks: [{ x: 8, y: 0, w: 1.4, h: 6 }, { x: 15.5, y: 0, w: 3, h: 3 }] }
+    ];
+    const TR = 1.3, RR = 0.6;
+
+    const st = { lvl: 0, P: null, targets: [], rocks: 0, rock: null, aim: null, trail: [], ghost: [], parts: [], state: 'title', stars: [], kv: 14, ka: 45 };
+    try { st.stars = JSON.parse(localStorage.getItem('rodnil-estilingue') || '[]'); } catch (e) { st.stars = []; }
+    const saveStars = () => { try { localStorage.setItem('rodnil-estilingue', JSON.stringify(st.stars)); } catch (e) {} };
+
+    const sx = m => X0 + m * PPM, sy = m => GROUND - m * PPM;
+    const pivot = { x: sx(0), y: sy(H0) };
+
+    function buildLevelButtons() {
+        const box = J.$('levels'); box.innerHTML = '';
+        LEVELS.forEach((L, i) => {
+            const b = document.createElement('button'); b.className = 'btn';
+            const s = st.stars[i] || 0, open = i === 0 || st.stars[i - 1];
+            b.innerHTML = `${i + 1}. ${PLANETS[L.p].name}<small>${'★'.repeat(s)}${'☆'.repeat(3 - s)}</small>`;
+            b.disabled = !open;
+            b.onclick = () => startLevel(i);
+            box.appendChild(b);
+        });
+    }
+    buildLevelButtons();
+    J.$('b-start').onclick = () => { let i = st.stars.findIndex(s => !s); startLevel(i < 0 ? 0 : i); };
+    J.$('b-go').onclick = () => { J.hideAll(); st.state = 'play'; };
+    J.$('b-retry').onclick = () => startLevel(st.lvl);
+    J.$('b-next').onclick = () => { if (st.lvl + 1 < LEVELS.length) startLevel(st.lvl + 1); else { buildLevelButtons(); J.show('s-title'); } };
+    J.$('b-mute').onclick = () => { J.muted = !J.muted; J.$('b-mute').textContent = J.muted ? '🔇' : '🔊'; };
+
+    function startLevel(i) {
+        st.lvl = i; const L = LEVELS[i]; st.P = PLANETS[L.p];
+        st.targets = L.targets.map(t => ({ ...t, alive: true }));
+        st.rocks = L.rocks; st.rock = null; st.trail = []; st.ghost = []; st.parts = []; st.aim = null;
+        J.$('i-title').textContent = `Fase ${i + 1}: ${st.P.name}`;
+        J.$('i-g').textContent = 'g = ' + st.P.g.toLocaleString('pt-BR') + ' m/s²';
+        J.$('i-fact').textContent = st.P.fact;
+        hud(); st.state = 'intro'; J.show('s-intro');
+    }
+    function hud() {
+        J.$('h-lvl').textContent = 'Fase ' + (st.lvl + 1);
+        J.$('h-g').textContent = st.P ? 'g = ' + st.P.g.toLocaleString('pt-BR') + ' m/s²' : '';
+        J.$('h-rocks').textContent = '● '.repeat(st.rocks).trim() || '–';
+    }
+
+    // ----- mira
+    function setAimFromVec(dx, dy) {
+        // dx,dy = deslocamento da puxada (para trás); a pedra sai no sentido oposto
+        let len = Math.hypot(dx, dy); if (len > PULL) { dx *= PULL / len; dy *= PULL / len; len = PULL; }
+        const v = len / PULL * VMAX, ang = Math.atan2(dy, -dx);   // ângulo acima da horizontal
+        st.aim = { dx, dy, v, ang };
+        J.$('r-v').textContent = v.toLocaleString('pt-BR', { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + ' m/s';
+        J.$('r-a').textContent = Math.round(ang * 180 / Math.PI) + '°';
+    }
+    function aimFromKeys() {
+        const a = st.ka * Math.PI / 180, len = st.kv / VMAX * PULL;
+        setAimFromVec(-Math.cos(a) * len, Math.sin(a) * len);
+    }
+    function fire() {
+        if (!st.aim || st.aim.v < 1 || st.rocks <= 0) { st.aim = null; return; }
+        const { v, ang } = st.aim;
+        st.rock = { x: 0, y: H0, vx: v * Math.cos(ang), vy: v * Math.sin(ang), t: 0, done: 0, v0: v };
+        st.rocks--; st.ghost = st.trail; st.trail = []; st.aim = null; hud();
+        J.beep(300, .15, 'sawtooth', .06);
+    }
+    let dragging = false;
+    cv.addEventListener('pointerdown', e => {
+        if (st.state !== 'play' || st.rock) return;
+        const p = J.pos(cv, e, LW);
+        if (Math.hypot(p.x - pivot.x, p.y - pivot.y) < 160 || p.x < LW * 0.35) { dragging = true; cv.setPointerCapture(e.pointerId); setAimFromVec(p.x - pivot.x, -(p.y - pivot.y)); }
+    });
+    cv.addEventListener('pointermove', e => { if (!dragging) return; const p = J.pos(cv, e, LW); setAimFromVec(p.x - pivot.x, -(p.y - pivot.y)); });
+    cv.addEventListener('pointerup', () => { if (!dragging) return; dragging = false; fire(); });
+    cv.addEventListener('pointercancel', () => { dragging = false; st.aim = null; });
+    window.addEventListener('keydown', e => {
+        if (st.state !== 'play' || st.rock) return;
+        const k = e.key;
+        if (k === 'ArrowUp') st.ka = Math.min(89, st.ka + 1);
+        else if (k === 'ArrowDown') st.ka = Math.max(1, st.ka - 1);
+        else if (k === 'ArrowRight') st.kv = Math.min(VMAX, st.kv + 0.2);
+        else if (k === 'ArrowLeft') st.kv = Math.max(1, st.kv - 0.2);
+        else if (k === ' ' || k === 'Enter') { aimFromKeys(); fire(); e.preventDefault(); return; }
+        else return;
+        e.preventDefault(); aimFromKeys();
+    });
+
+    // ----- física
+    function hitBlock(x, y) {
+        return LEVELS[st.lvl].blocks.some(b => x + RR > b.x && x - RR < b.x + b.w && y + RR > b.y && y - RR < b.y + b.h);
+    }
+    function burst(x, y, col) { for (let i = 0; i < 16; i++) { const a = Math.random() * 7, s = 3 + Math.random() * 6; st.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s + 3, life: 1, col }); } }
+    function step(dt) {
+        const r = st.rock; if (!r) return;
+        if (r.done) { r.done += dt; if (r.done > 0.6) endShot(); return; }
+        const g = st.P.g, n = 8, h = dt * st.P.speed / n;
+        for (let i = 0; i < n; i++) {
+            r.vy -= g * h; r.x += r.vx * h; r.y += r.vy * h; r.t += h;
+            for (const t of st.targets) if (t.alive && Math.hypot(r.x - t.x, r.y - (t.y + TR)) < TR + RR) {
+                t.alive = false; burst(t.x, t.y + TR, '#7ee06d'); J.good();
+            }
+            if (r.y <= RR) { r.y = RR; finish(); break; }
+            if (hitBlock(r.x, r.y)) { finish(); J.beep(150, .1, 'square', .05); break; }
+            if (r.x > WORLD + 6 || r.x < -6) { finish(); break; }
+        }
+        st.trail.push([r.x, r.y]);
+        function finish() {
+            r.done = 0.001;
+            J.$('r-x').textContent = Math.max(0, r.x).toLocaleString('pt-BR', { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + ' m';
+            J.$('r-t').textContent = r.t.toLocaleString('pt-BR', { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + ' s';
+        }
+    }
+    function endShot() {
+        st.rock = null;
+        const left = st.targets.filter(t => t.alive).length;
+        if (left === 0) {
+            const s = Math.min(3, 1 + st.rocks);
+            st.stars[st.lvl] = Math.max(st.stars[st.lvl] || 0, s); saveStars();
+            J.$('e-title').textContent = st.lvl + 1 === LEVELS.length ? 'Sistema Solar salvo!' : 'Fase concluída!';
+            J.$('e-stars').textContent = '★'.repeat(s) + '☆'.repeat(3 - s);
+            J.$('e-text').textContent = st.lvl + 1 === LEVELS.length ? 'Você venceu nos quatro mundos. Repare: a mesma força de lançamento rende alcances completamente diferentes conforme a gravidade.' : 'Pedras que sobraram viram estrelas.';
+            J.$('b-next').textContent = st.lvl + 1 === LEVELS.length ? 'Menu' : 'Próxima fase';
+            J.$('b-next').hidden = false;
+            st.state = 'end'; setTimeout(() => J.show('s-end'), 400);
+        } else if (st.rocks === 0) {
+            J.$('e-title').textContent = 'Acabaram as pedras';
+            J.$('e-stars').textContent = '☆☆☆';
+            J.$('e-text').textContent = `Faltou derrubar ${left} invasor${left > 1 ? 'es' : ''}. Use o rastro tracejado do último lançamento para corrigir a mira.`;
+            J.$('b-next').hidden = true;
+            st.state = 'end'; setTimeout(() => J.show('s-end'), 400);
+        }
+    }
+
+    // ----- desenho
+    function drawAlien(x, y, t) {
+        const bob = Math.sin(t * 3 + x) * 2;
+        ctx.save(); ctx.translate(x, y + bob);
+        const r = TR * PPM;
+        ctx.beginPath(); ctx.moveTo(-r * 0.4, -r * 1.6); ctx.lineTo(-r * 0.55, -r * 2.1); ctx.moveTo(r * 0.4, -r * 1.6); ctx.lineTo(r * 0.55, -r * 2.1); J.line(ctx, 2.5); ctx.stroke();
+        J.circle(ctx, -r * 0.55, -r * 2.15, 3.5, '#ffd23f', 2); J.circle(ctx, r * 0.55, -r * 2.15, 3.5, '#ffd23f', 2);
+        ctx.beginPath(); ctx.ellipse(0, -r, r, r, 0, 0, 7); J.fs(ctx, '#7ee06d', 3);
+        J.circle(ctx, 0, -r * 1.15, r * 0.42, '#fff', 2.5);
+        J.circle(ctx, r * 0.08, -r * 1.12, r * 0.18, '#25203d', 0);
+        ctx.beginPath(); ctx.arc(0, -r * 0.55, r * 0.3, 0.2, Math.PI - 0.2); J.line(ctx, 2.5); ctx.stroke();
+        ctx.restore();
+    }
+    function drawRock(x, y) {
+        ctx.beginPath();
+        const r = Math.max(7, RR * PPM);
+        for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, rr = r * (0.85 + 0.15 * ((i * 7) % 3) / 2); i ? ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+        ctx.closePath(); J.fs(ctx, '#8a8796', 2.5);
+    }
+    function drawBackground(t) {
+        const P = st.P || PLANETS.terra;
+        const g = ctx.createLinearGradient(0, 0, 0, GROUND); g.addColorStop(0, P.sky[0]); g.addColorStop(1, P.sky[1]);
+        ctx.fillStyle = g; ctx.fillRect(0, 0, LW, LH);
+        if (P === PLANETS.lua) {
+            ctx.fillStyle = '#fff'; for (let i = 0; i < 60; i++) { ctx.globalAlpha = 0.4 + 0.6 * ((i * 37) % 10) / 10; ctx.fillRect((i * 151) % LW, (i * 89) % 380, 2, 2); } ctx.globalAlpha = 1;
+            J.circle(ctx, 820, 90, 46, '#5a9cff', 3); ctx.beginPath(); ctx.ellipse(805, 80, 18, 12, .4, 0, 7); J.fs(ctx, '#7cc36a', 2);
+        } else if (P === PLANETS.terra) {
+            J.circle(ctx, 860, 80, 36, '#ffd23f', 3);
+            [[140, 90], [520, 60], [700, 140]].forEach(([x, y], i) => { const dx = (t * 6 + i * 200) % (LW + 200) - 100; const cl = () => { ctx.beginPath(); ctx.ellipse(x + dx - 200, y, 50, 18, 0, 0, 7); ctx.moveTo(x + dx - 140, y - 12); ctx.ellipse(x + dx - 170, y - 12, 30, 18, 0, 0, 7); };
+                cl(); J.line(ctx, 5); ctx.stroke(); cl(); ctx.fillStyle = '#fff'; ctx.fill(); });
+        } else if (P === PLANETS.marte) {
+            J.circle(ctx, 840, 80, 22, '#fff6e8', 3);
+            ctx.fillStyle = '#e8a47c'; ctx.beginPath(); ctx.moveTo(0, GROUND); ctx.lineTo(160, 330); ctx.lineTo(300, GROUND); ctx.fill(); ctx.beginPath(); ctx.moveTo(500, GROUND); ctx.lineTo(720, 300); ctx.lineTo(960, GROUND); ctx.fill();
+        } else {
+            for (let i = 0; i < 6; i++) { ctx.fillStyle = i % 2 ? 'rgba(200,140,90,.35)' : 'rgba(255,255,255,.35)'; ctx.fillRect(0, 40 + i * 62, LW, 30); }
+            ctx.beginPath(); ctx.ellipse(780, 130, 60, 30, 0, 0, 7); J.fs(ctx, '#d9653b', 3);
+        }
+        // chão
+        ctx.fillStyle = P.dirt; ctx.fillRect(0, GROUND, LW, LH - GROUND);
+        ctx.fillStyle = P.ground; ctx.fillRect(0, GROUND, LW, 14);
+        J.line(ctx, 3); ctx.beginPath(); ctx.moveTo(0, GROUND); ctx.lineTo(LW, GROUND); ctx.stroke();
+        // régua em metros
+        ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.font = '600 13px Fredoka'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        for (let m = 0; m <= WORLD; m += 10) { ctx.fillRect(sx(m) - 1, GROUND + 14, 2, 10); ctx.fillText(m + ' m', sx(m), GROUND + 38); }
+    }
+    function draw(t) {
+        drawBackground(t);
+        if (!st.P) return;
+        const L = LEVELS[st.lvl];
+        // blocos
+        L.blocks.forEach(b => { J.rr(ctx, sx(b.x), sy(b.y + b.h), b.w * PPM, b.h * PPM, 5); J.fs(ctx, '#c79a62', 3);
+            ctx.strokeStyle = 'rgba(37,32,61,.25)'; ctx.lineWidth = 2; for (let yy = b.y + 2; yy < b.y + b.h; yy += 2) { ctx.beginPath(); ctx.moveTo(sx(b.x) + 3, sy(yy)); ctx.lineTo(sx(b.x + b.w) - 3, sy(yy)); ctx.stroke(); } });
+        st.targets.forEach(a => { if (a.alive) drawAlien(sx(a.x), sy(a.y), t); });
+        // rastro anterior
+        ctx.fillStyle = 'rgba(37,32,61,.35)';
+        st.ghost.forEach(([x, y], i) => { if (i % 4 === 0 && y * PPM < GROUND + 20) { ctx.beginPath(); ctx.arc(sx(x), sy(y), 2.2, 0, 7); ctx.fill(); } });
+        ctx.fillStyle = 'rgba(255,90,95,.8)';
+        st.trail.forEach(([x, y], i) => { if (i % 3 === 0) { ctx.beginPath(); ctx.arc(sx(x), sy(y), 2.5, 0, 7); ctx.fill(); } });
+        // estilingue
+        const px = pivot.x, py = pivot.y;
+        J.line(ctx, 8, '#7a4a28'); ctx.beginPath(); ctx.moveTo(px, GROUND); ctx.lineTo(px, py + 28); ctx.moveTo(px, py + 28); ctx.lineTo(px - 16, py - 6); ctx.moveTo(px, py + 28); ctx.lineTo(px + 16, py - 6); ctx.stroke();
+        J.line(ctx, 3); ctx.beginPath(); ctx.moveTo(px, GROUND); ctx.lineTo(px, py + 28); ctx.lineTo(px - 16, py - 6); ctx.moveTo(px, py + 28); ctx.lineTo(px + 16, py - 6); ctx.stroke();
+        let rx = px, ry = py;
+        if (st.aim) { rx = px + st.aim.dx; ry = py - st.aim.dy; }
+        if (!st.rock && st.rocks > 0) {
+            J.line(ctx, 4, '#5a3418'); ctx.beginPath(); ctx.moveTo(px - 16, py - 6); ctx.lineTo(rx, ry); ctx.lineTo(px + 16, py - 6); ctx.stroke();
+            drawRock(rx, ry);
+            if (st.aim) {
+                // seta da velocidade inicial
+                const len = 40 + st.aim.v * 4, a = st.aim.ang, ex = px + Math.cos(a) * len, ey = py - Math.sin(a) * len;
+                J.line(ctx, 4, '#ff5a5f'); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(ex, ey); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex - Math.cos(a - .4) * 14, ey + Math.sin(a - .4) * 14); ctx.lineTo(ex - Math.cos(a + .4) * 14, ey + Math.sin(a + .4) * 14); ctx.closePath(); ctx.fillStyle = '#ff5a5f'; ctx.fill();
+                ctx.beginPath(); ctx.arc(px, py, 34, -a, 0, a < 0); J.line(ctx, 2); ctx.stroke();
+                J.text(ctx, Math.round(a * 180 / Math.PI) + '°', px + 52, py - 12, 16);
+            }
+        }
+        if (st.rock) {
+            const r = st.rock, x = sx(r.x), y = sy(r.y);
+            if (y < -8) { // acima da tela: seta com a altura
+                ctx.beginPath(); ctx.moveTo(x, 6); ctx.lineTo(x - 10, 22); ctx.lineTo(x + 10, 22); ctx.closePath(); J.fs(ctx, '#ffd23f', 2);
+                J.text(ctx, Math.round(r.y) + ' m', x, 36, 14, '#fff');
+            } else drawRock(x, y);
+        }
+        st.parts.forEach(p => { ctx.globalAlpha = Math.max(0, p.life); J.circle(ctx, sx(p.x), sy(p.y), 5, p.col, 1.5); }); ctx.globalAlpha = 1;
+        // placa do planeta
+        J.rr(ctx, 14, 14, 210, 56, 12); J.fs(ctx, 'rgba(255,250,240,.92)', 2.5);
+        J.text(ctx, st.P.name, 30, 34, 20, '#25203d', 'left', 700);
+        J.text(ctx, 'g = ' + st.P.g.toLocaleString('pt-BR') + ' m/s²' + (st.P.speed !== 1 ? '  · vídeo ' + st.P.speed.toLocaleString('pt-BR') + '×' : ''), 30, 56, 14, '#5d5874', 'left', 500);
+    }
+
+    let last = performance.now();
+    function loop(now) {
+        const dt = Math.min(0.033, (now - last) / 1000); last = now;
+        if (st.state === 'play' || st.state === 'end') step(dt);
+        st.parts.forEach(p => { p.vy -= 9.8 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt * 1.2; });
+        st.parts = st.parts.filter(p => p.life > 0);
+        draw(now / 1000);
+        requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    window.__EST = { st, LEVELS, PLANETS, startLevel, fireWith(v, deg) { const a = deg * Math.PI / 180; st.aim = { dx: 0, dy: 0, v, ang: a }; fire(); } };
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gases Ideais | Prof. Rodnil Lisbôa</title>
+    <meta name="description" content="Simulação de gás ideal com partículas: mude temperatura, volume e quantidade de partículas e veja a pressão mudar (PV = nRT).">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../_comum/sim.css">
+</head>
+<body>
+<header class="top">
+    <a class="back" href="../../simulacoes.html">← Simulações</a>
+    <h1>Gases Ideais: PV = nRT</h1>
+    <span class="tag">Química</span>
+</header>
+
+<div class="wrap">
+    <div class="sim">
+        <div>
+            <div class="box view"><canvas id="cv" aria-label="Partículas de gás numa caixa com pistão"></canvas></div>
+            <div class="readouts">
+                <div class="read"><span>Pressão medida</span><b id="r-pm">–</b></div>
+                <div class="read"><span>Pressão pela fórmula</span><b id="r-pi">–</b></div>
+                <div class="read"><span>Volume</span><b id="r-v">–</b></div>
+                <div class="read"><span>Temperatura</span><b id="r-t">–</b></div>
+            </div>
+        </div>
+        <aside class="box panel">
+            <h2>Controles</h2>
+            <div class="ctl">
+                <label for="T">Temperatura <output for="T"></output></label>
+                <input type="range" id="T" min="100" max="900" step="10" value="300">
+                <small>Mais quente = partículas mais rápidas.</small>
+            </div>
+            <div class="ctl">
+                <label for="V">Volume (pistão) <output for="V"></output></label>
+                <input type="range" id="V" min="4" max="12" step="0.1" value="10">
+            </div>
+            <div class="ctl">
+                <label for="N">Quantidade de partículas <output for="N"></output></label>
+                <input type="range" id="N" min="20" max="300" step="10" value="120">
+            </div>
+            <div class="ctl">
+                <label>Cor das partículas</label>
+                <div class="seg" id="colormode">
+                    <button data-v="speed" aria-pressed="true">Pela velocidade</button>
+                    <button data-v="one" aria-pressed="false">Uma cor</button>
+                </div>
+            </div>
+            <label class="check"><input type="checkbox" id="trace"> Seguir uma partícula</label>
+            <div class="btns">
+                <button class="btn primary" id="play">Pausar</button>
+            </div>
+        </aside>
+    </div>
+
+    <section class="box learn">
+        <h2>O que observar</h2>
+        <div class="cols">
+            <div>
+                <h3>De onde vem a pressão</h3>
+                <p>A pressão é o efeito de bilhões de choques das partículas contra as paredes. Aqui o programa soma o "empurrão" de cada choque no pistão e nas paredes e divide pelo tempo e pelo tamanho das paredes: é a <b>pressão medida</b>, que oscila um pouco porque os choques são aleatórios.</p>
+            </div>
+            <div>
+                <h3>A equação dos gases</h3>
+                <div class="formula">P · V = n · R · T</div>
+                <ul>
+                    <li><b>Lei de Boyle</b>: com T fixa, diminua o volume pela metade e a pressão dobra.</li>
+                    <li><b>Lei de Gay-Lussac</b>: com V fixo, dobre a temperatura (em kelvin) e a pressão dobra.</li>
+                    <li>Mais partículas no mesmo espaço = mais choques = mais pressão.</li>
+                </ul>
+            </div>
+            <div>
+                <h3>Temperatura é movimento</h3>
+                <p>A temperatura em kelvin é proporcional à energia cinética média das partículas. Repare no histograma: ao aquecer, ele se espalha para velocidades maiores. Nem todas as partículas têm a mesma velocidade, mesmo com a temperatura fixa.</p>
+            </div>
+        </div>
+    </section>
+</div>
+
+<script src="../_comum/sim.js"></script>
+<script>
+{
+    const K = SimKit, cv = document.getElementById('cv');
+    let W, H, ctx;
+    // Unidades do modelo: caixa com altura 10 u; volume em litros = largura/altura * 10 (só para mostrar)
+    const BOX_H = 10;
+    const st = { T: 300, V: 10, N: 120, run: true, parts: [], impulse: 0, imptime: 0, pHist: [], colorMode: 'speed', pistonX: 10, track: [] };
+    const kT = T => T / 300;            // energia típica (unidades do modelo)
+
+    function resize() { ({ ctx, w: W, h: H } = K.fit(cv, 10 / 16)); }
+    window.addEventListener('resize', resize); resize();
+
+    // velocidade com distribuição de Maxwell em 2D (Rayleigh)
+    function randVel(T) {
+        const s = Math.sqrt(kT(T)) * 2.2;
+        const r = s * Math.sqrt(-2 * Math.log(1 - Math.random())), a = Math.random() * Math.PI * 2;
+        return [r * Math.cos(a), r * Math.sin(a)];
+    }
+    function setN(n) {
+        while (st.parts.length < n) {
+            const [vx, vy] = randVel(st.T);
+            st.parts.push({ x: Math.random() * (st.pistonX - 0.4) + 0.2, y: Math.random() * (BOX_H - 0.4) + 0.2, vx, vy });
+        }
+        st.parts.length = n;
+    }
+    K.bind('T', v => v + ' K', v => {
+        const f = Math.sqrt(v / st.T);
+        st.parts.forEach(p => { p.vx *= f; p.vy *= f; });
+        st.T = v; resetMeasure();
+    });
+    K.bind('V', v => K.num(v, 1) + ' L', v => { st.V = v; resetMeasure(); });
+    K.bind('N', v => v, v => { st.N = v; setN(v); resetMeasure(); });
+    K.seg('colormode', v => { st.colorMode = v; });
+    const playBtn = document.getElementById('play');
+    playBtn.onclick = () => { st.run = !st.run; playBtn.textContent = st.run ? 'Pausar' : 'Continuar'; };
+    function resetMeasure() { st.impulse = 0; st.imptime = 0; }
+
+    const R = 0.12; // raio das partículas
+    function step(dt) {
+        // pistão anda devagar até a posição pedida
+        const target = st.V;
+        const dx = target - st.pistonX;
+        const pv = Math.sign(dx) * Math.min(Math.abs(dx), 6 * dt) / dt;
+        st.pistonX += pv * dt;
+        let imp = 0;
+        for (const p of st.parts) {
+            p.x += p.vx * dt; p.y += p.vy * dt;
+            if (p.x < R) { p.x = R; if (p.vx < 0) { imp += -2 * p.vx; p.vx = -p.vx; } }
+            if (p.x > st.pistonX - R) {
+                p.x = st.pistonX - R;
+                if (p.vx > pv) { imp += 2 * (p.vx - pv); p.vx = 2 * pv - p.vx; }
+            }
+            if (p.y < R) { p.y = R; if (p.vy < 0) { imp += -2 * p.vy; p.vy = -p.vy; } }
+            if (p.y > BOX_H - R) { p.y = BOX_H - R; if (p.vy > 0) { imp += 2 * p.vy; p.vy = -p.vy; } }
+        }
+        // mantém a temperatura escolhida (o pistão "esquenta" ou "esfria" o gás; o banho térmico corrige)
+        let ke = 0; for (const p of st.parts) ke += p.vx * p.vx + p.vy * p.vy;
+        const want = st.parts.length * 2 * (2.2 * 2.2) * kT(st.T);
+        if (ke > 0) { const f = Math.pow(want / ke, 0.02); st.parts.forEach(p => { p.vx *= f; p.vy *= f; }); }
+        const perim = 2 * (st.pistonX + BOX_H);
+        st.impulse += imp / perim; st.imptime += dt;
+    }
+
+    // Conversão para "atm" calibrada para 120 partículas, 300 K e 10 L darem 1 atm
+    const P_IDEAL = () => (st.N / 120) * (st.T / 300) * (10 / st.V);
+    // fator teórico: em 2D, P·A = N·kT com kT = m<v²>/2; na condição padrão isso dá 1 atm
+    const calib = 1 / (120 * 2.2 * 2.2 * 1 / (10 * BOX_H));
+
+    function draw() {
+        ctx.fillStyle = '#fffaf0'; ctx.fillRect(0, 0, W, H);
+        const pad = 22, histW = Math.min(220, W * 0.26);
+        const boxW = W - histW - pad * 3, boxH = H - pad * 2;
+        const sc = Math.min(boxW / 12.4, boxH / BOX_H);
+        const ox = pad, oy = pad + (boxH - BOX_H * sc) / 2;
+        // termômetro de fundo: cor da caixa muda com T
+        const warm = (st.T - 100) / 800;
+        ctx.fillStyle = `rgb(${225 + warm * 30},${236 - warm * 30},${255 - warm * 80})`;
+        ctx.fillRect(ox, oy, st.pistonX * sc, BOX_H * sc);
+        // partículas
+        for (const p of st.parts) {
+            const sp = Math.hypot(p.vx, p.vy);
+            let col = '#3d6ff0';
+            if (st.colorMode === 'speed') { const k = Math.min(1, sp / 9); col = `hsl(${220 - k * 220},85%,${55 - k * 5}%)`; }
+            ctx.beginPath(); ctx.arc(ox + p.x * sc, oy + (BOX_H - p.y) * sc, Math.max(3.5, R * sc * 1.15), 0, 7);
+            ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = '#25203d'; ctx.lineWidth = 1.5; ctx.stroke();
+        }
+        // partícula seguida
+        if (document.getElementById('trace').checked && st.parts[0]) {
+            const p = st.parts[0];
+            st.track.push([p.x, p.y]); if (st.track.length > 160) st.track.shift();
+            ctx.strokeStyle = '#ff9f3d'; ctx.lineWidth = 2; ctx.beginPath();
+            st.track.forEach(([x, y], i) => { const X = ox + x * sc, Y = oy + (BOX_H - y) * sc; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
+            ctx.stroke();
+            K.circle(ctx, ox + p.x * sc, oy + (BOX_H - p.y) * sc, 7, '#ffd23f', 2);
+        } else st.track = [];
+        // caixa e pistão
+        K.line(ctx, 4); ctx.beginPath();
+        ctx.moveTo(ox + 12.2 * sc, oy); ctx.lineTo(ox, oy); ctx.lineTo(ox, oy + BOX_H * sc); ctx.lineTo(ox + 12.2 * sc, oy + BOX_H * sc); ctx.stroke();
+        const px = ox + st.pistonX * sc;
+        K.rr(ctx, px, oy + 3, 16, BOX_H * sc - 6, 4); K.fs(ctx, '#9aa3b5');
+        K.rr(ctx, px + 16, oy + BOX_H * sc / 2 - 7, Math.max(10, (12.4 - st.pistonX) * sc - 10), 14, 4); K.fs(ctx, '#c7cdd9');
+        // termômetro
+        const tx = ox + 26, ty = oy + 14;
+        K.rr(ctx, tx - 7, ty, 14, 90, 7); K.fs(ctx, '#ffffff', 2.5);
+        const lvl = 80 * (st.T - 100) / 800;
+        K.rr(ctx, tx - 3, ty + 84 - lvl, 6, lvl + 4, 3); ctx.fillStyle = '#ff5a5f'; ctx.fill();
+        K.circle(ctx, tx, ty + 96, 10, '#ff5a5f', 2.5);
+        // histograma de velocidades
+        const hx = W - histW - pad, hy = pad + 26, hh = H * 0.5;
+        ctx.fillStyle = '#25203d'; ctx.font = '600 15px Fredoka'; ctx.textAlign = 'left';
+        ctx.fillText('Velocidades', hx, pad + 10);
+        const bins = new Array(12).fill(0);
+        st.parts.forEach(p => { const b = Math.min(11, Math.floor(Math.hypot(p.vx, p.vy) / 1.1)); bins[b]++; });
+        const mx = Math.max(...bins, 1);
+        K.rr(ctx, hx, hy, histW, hh, 10); K.fs(ctx, '#ffffff', 2.5);
+        bins.forEach((c, i) => {
+            const bw = (histW - 16) / 12, bh = (hh - 30) * c / mx;
+            ctx.fillStyle = `hsl(${220 - (i / 11) * 220},85%,55%)`;
+            ctx.fillRect(hx + 8 + i * bw + 1, hy + hh - 22 - bh, bw - 2, bh);
+        });
+        ctx.fillStyle = '#5d5874'; ctx.font = '500 12px Fredoka';
+        ctx.fillText('lentas', hx + 8, hy + hh - 6); ctx.textAlign = 'right'; ctx.fillText('rápidas', hx + histW - 8, hy + hh - 6);
+        // medidor de pressão (manômetro)
+        const pm = st.pMeasured || 0;
+        const gx = hx + histW / 2, gy = hy + hh + (H - hy - hh) / 2 + 4, gr = Math.min(histW / 2 - 10, (H - hy - hh) / 2 - 14);
+        if (gr > 20) {
+            K.circle(ctx, gx, gy, gr, '#ffffff', 3);
+            for (let i = 0; i <= 8; i++) {
+                const a = Math.PI * (0.8 + i * 0.175);
+                ctx.beginPath(); ctx.moveTo(gx + Math.cos(a) * gr * .78, gy + Math.sin(a) * gr * .78); ctx.lineTo(gx + Math.cos(a) * gr * .92, gy + Math.sin(a) * gr * .92);
+                K.line(ctx, 2); ctx.stroke();
+                if (i % 2 === 0) { ctx.fillStyle = '#25203d'; ctx.font = '600 11px Fredoka'; ctx.textAlign = 'center'; ctx.fillText(i, gx + Math.cos(a) * gr * .62, gy + Math.sin(a) * gr * .62 + 4); }
+            }
+            const a = Math.PI * (0.8 + Math.min(8, pm) * 0.175);
+            ctx.strokeStyle = '#ff5a5f'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + Math.cos(a) * gr * .8, gy + Math.sin(a) * gr * .8); ctx.stroke();
+            K.circle(ctx, gx, gy, 5, '#25203d', 1);
+            ctx.textAlign = 'center'; ctx.fillStyle = '#25203d'; ctx.font = '600 12px Fredoka'; ctx.fillText('atm', gx, gy + gr * .5);
+        }
+    }
+
+    let last = performance.now(), readT = 0;
+    function loop(now) {
+        const dt = Math.min(0.05, (now - last) / 1000); last = now;
+        if (st.run) {
+            const n = 6; for (let i = 0; i < n; i++) step(dt / n);
+            if (st.imptime > 0.8) {
+                const raw = st.impulse / st.imptime;
+                const pm = raw * calib;
+                st.pMeasured = st.pMeasured == null ? pm : st.pMeasured * 0.6 + pm * 0.4;
+                st.impulse = 0; st.imptime = 0;
+            }
+        }
+        readT -= dt;
+        if (readT <= 0) {
+            readT = 0.25;
+            document.getElementById('r-pm').textContent = st.pMeasured != null ? K.num(st.pMeasured, 2) + ' atm' : 'medindo…';
+            document.getElementById('r-pi').textContent = K.num(P_IDEAL(), 2) + ' atm';
+            document.getElementById('r-v').textContent = K.num(st.V, 1) + ' L';
+            document.getElementById('r-t').textContent = st.T + ' K (' + Math.round(st.T - 273) + ' °C)';
+        }
+        draw();
+        requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

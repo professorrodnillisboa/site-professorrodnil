@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Liga a Lâmpada | Prof. Rodnil Lisbôa</title>
+    <meta name="description" content="Jogo de física: gire as peças de fio para fechar o circuito e acender as lâmpadas. Descubra a diferença entre ligação em série e em paralelo.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../_comum/jogo.css">
+    <style>
+        .goal { background: #fff; border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 4px 0 var(--ink); padding: 10px 16px; width: 100%; max-width: 720px; text-align: center; font-size: 17px; font-weight: 600; }
+        .goal small { display: block; font-weight: 500; color: var(--muted); font-size: 14px; }
+        .board { width: 100%; max-width: 720px; }
+        .row2 { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+        .levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+        .levels .btn { padding: 6px 4px; font-size: 15px; line-height: 1.2; }
+        .levels .btn small { display: block; font-size: 12px; color: #a07a00; letter-spacing: 1px; }
+    </style>
+</head>
+<body>
+<header class="bar">
+    <a href="../../jogos.html">← Jogos</a>
+    <h1>Liga a Lâmpada</h1>
+    <div class="hud"><span id="h-lvl">Fase 1</span><span id="h-moves">0 giros</span></div>
+    <button class="icon" id="b-mute" aria-label="Som">🔊</button>
+</header>
+
+<main class="stage">
+    <div class="goal" id="goal">Acenda a lâmpada<small>Toque numa peça para girá-la.</small></div>
+    <div class="box board"><canvas class="game" id="cv" aria-label="Tabuleiro do circuito"></canvas></div>
+    <div class="row2">
+        <button class="btn" id="b-menu">Fases</button>
+        <button class="btn" id="b-reset">Embaralhar de novo</button>
+    </div>
+</main>
+
+<section class="screen on" id="s-title">
+    <div class="card">
+        <h2>Liga a Lâmpada</h2>
+        <p>A corrente elétrica só passa por um caminho fechado: sai de um polo da pilha, atravessa a lâmpada e volta pelo outro polo. Gire os fios para fechar o circuito.</p>
+        <p>Cuidado com o <b>curto-circuito</b>: se os dois polos da pilha se ligarem direto, sem passar por lâmpada, nada acende.</p>
+        <div class="levels" id="levels"></div>
+        <div class="row"><button class="btn primary" id="b-start">Jogar</button></div>
+    </div>
+</section>
+
+<section class="screen" id="s-end">
+    <div class="card">
+        <h2>Circuito fechado!</h2>
+        <div class="stars" id="e-stars">★★★</div>
+        <div class="fact" id="e-fact"></div>
+        <div class="row">
+            <button class="btn" id="b-retry">Repetir</button>
+            <button class="btn primary" id="b-next">Próxima fase</button>
+        </div>
+    </div>
+</section>
+
+<script src="../_comum/jogo.js"></script>
+<script>
+{
+    const J = Jogo, cv = J.$('cv');
+    const N = 1, E = 2, S = 4, Wd = 8, SIDES = [N, E, S, Wd], OPP = { 1: 4, 2: 8, 4: 1, 8: 2 }, DX = { 1: 0, 2: 1, 4: 0, 8: -1 }, DY = { 1: -1, 2: 0, 4: 1, 8: 0 };
+    const CH = { '─': E | Wd, '│': N | S, '┌': E | S, '┐': Wd | S, '└': N | E, '┘': N | Wd, '├': N | E | S, '┤': N | Wd | S, '┬': E | Wd | S, '┴': N | E | Wd, '┼': 15, '╵': N, '╶': E, '╷': S, '╴': Wd };
+    const rot = m => ((m << 1) | (m >> 3)) & 15;
+
+    const LEVELS = [
+        { goal: 'lit', rows: ['┌L┐', '│.│', '└B┘'],
+          fact: 'O circuito precisa ser fechado: a corrente sai do polo positivo, passa pela lâmpada e volta ao polo negativo. Um único fio solto já interrompe tudo.' },
+        { goal: 'lit', rows: ['┌L─L┐', '│...│', '└─B─┘'],
+          fact: 'Duas lâmpadas em série: a mesma corrente passa pelas duas, e a tensão da pilha se divide entre elas. Por isso cada uma brilha menos que uma lâmpada sozinha.' },
+        { goal: 'full', rows: ['┌─L─┐', '├─L─┤', '└─B─┘'],
+          fact: 'Em paralelo, cada lâmpada fica ligada diretamente aos dois polos da pilha e recebe a tensão inteira. Por isso todas brilham ao máximo, como nas tomadas de uma casa.' },
+        { goal: 'lit', rows: ['╷┌L┐╷', '┌┘.└┐', '│╶─╴│', '└─B─┘'],
+          fact: 'Fios soltos que não fecham caminho até a pilha não conduzem corrente. Eles podem estar ali sem atrapalhar nada.' },
+        { goal: 'lit', rows: ['┌─L─L─┐', '├──L──┤', '│╷╶─╴╷│', '└──B──┘'],
+          fact: 'Um ramo com uma lâmpada e outro com duas em série: a lâmpada sozinha recebe a tensão toda e brilha mais; as duas em série dividem a tensão.' },
+        { goal: 'full', rows: ['┌──L──┐', '├──L──┤', '├──L──┤', '└──B──┘'],
+          fact: 'Três lâmpadas em paralelo brilham igual. Mas a pilha fornece três vezes mais corrente, por isso ela se descarrega mais rápido.' },
+        { goal: 'lit', rows: ['┌L┬─L─┐', '│╴│.╷.│', '│.I╶─╴│', '│.│..╵│', '└─┴B──┘'],
+          fact: 'Circuito misto: duas lâmpadas em paralelo, e esse conjunto em série com uma terceira. A terceira recebe a corrente das outras duas somadas e brilha mais.' }
+    ];
+
+    const LW = 720;
+    let ctx, LH = 520, cell = 100, ox = 0, oy = 0;
+    const st = { lvl: 0, grid: [], w: 0, h: 0, moves: 0, minMoves: 0, res: null, won: false, anim: [], stars: [] };
+    try { st.stars = JSON.parse(localStorage.getItem('rodnil-lampada') || '[]'); } catch (e) {}
+    const save = () => { try { localStorage.setItem('rodnil-lampada', JSON.stringify(st.stars)); } catch (e) {} };
+
+    function layout() {
+        cell = Math.floor(Math.min((LW - 40) / st.w, 110));
+        LH = cell * st.h + 40;
+        ox = (LW - cell * st.w) / 2; oy = 20;
+        ({ ctx } = J.fit(cv, LW, LH));
+    }
+    window.addEventListener('resize', () => { if (st.w) layout(); });
+
+    function parse(L) {
+        const g = [];
+        L.rows.forEach((row, y) => [...row].forEach((c, x) => {
+            let t;
+            if (c === '.') t = { k: 'e', m: 0 };
+            else if (c === 'B') t = { k: 'b', m: E | Wd };
+            else if (c === 'L') t = { k: 'l', m: E | Wd };
+            else if (c === 'I') t = { k: 'l', m: N | S };
+            else t = { k: 'w', m: CH[c] };
+            t.x = x; t.y = y; t.sol = t.m; t.a = 0; g.push(t);
+        }));
+        return g;
+    }
+    const at = (x, y) => (x < 0 || y < 0 || x >= st.w || y >= st.h) ? null : st.grid[y * st.w + x];
+
+    // ----- resolve o circuito: redes (fios ligados) e lâmpadas como resistores
+    function solve(grid) {
+        const parent = new Map(), find = a => { while (parent.get(a) !== a) { parent.set(a, parent.get(parent.get(a))); a = parent.get(a); } return a; };
+        const node = (t, side) => {
+            // cada fio é um nó só; pilha e lâmpada têm um nó por terminal
+            const id = t.k === 'w' ? `${t.x},${t.y}` : `${t.x},${t.y},${side}`;
+            if (!parent.has(id)) parent.set(id, id); return id;
+        };
+        const union = (a, b) => { a = find(a); b = find(b); if (a !== b) parent.set(a, b); };
+        for (const t of grid) {
+            if (t.k === 'e') continue;
+            for (const s of SIDES) if (t.m & s) {
+                node(t, s);
+                const nb = at(t.x + DX[s], t.y + DY[s]);
+                if (nb && nb.k !== 'e' && (nb.m & OPP[s])) union(node(t, s), node(nb, OPP[s]));
+            }
+        }
+        const bat = grid.find(t => t.k === 'b');
+        const plus = find(node(bat, E)), minus = find(node(bat, Wd));
+        const lamps = grid.filter(t => t.k === 'l').map(t => { const [s1, s2] = SIDES.filter(s => t.m & s); return { t, a: find(node(t, s1)), b: find(node(t, s2)), p: 0 }; });
+        if (plus === minus) return { short: true, lamps, plus, minus, find, node };
+        // análise nodal: V(+) = 1, V(−) = 0, lâmpadas com resistência 1
+        const nets = [...new Set(lamps.flatMap(l => [l.a, l.b]))].filter(n => n !== plus && n !== minus);
+        const idx = new Map(nets.map((n, i) => [n, i])), n = nets.length;
+        const A = Array.from({ length: n }, () => new Array(n + 1).fill(0));
+        for (let i = 0; i < n; i++) A[i][i] += 1e-9;
+        const V = x => x === plus ? 1 : x === minus ? 0 : null;
+        for (const l of lamps) {
+            if (l.a === l.b) continue;
+            for (const [p, q] of [[l.a, l.b], [l.b, l.a]]) {
+                if (!idx.has(p)) continue;
+                const i = idx.get(p); A[i][i] += 1;
+                if (idx.has(q)) A[i][idx.get(q)] -= 1; else A[i][n] += V(q);
+            }
+        }
+        for (let c = 0; c < n; c++) {
+            let piv = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;
+            [A[c], A[piv]] = [A[piv], A[c]];
+            for (let r = 0; r < n; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k <= n; k++) A[r][k] -= f * A[c][k]; }
+        }
+        const volt = x => idx.has(x) ? A[idx.get(x)][n] / A[idx.get(x)][idx.get(x)] : V(x);
+        lamps.forEach(l => { const d = volt(l.a) - volt(l.b); l.p = l.a === l.b ? 0 : d * d; });
+        // redes com corrente: as que tocam uma lâmpada acesa
+        const live = new Set(); lamps.forEach(l => { if (l.p > 0.01) { live.add(l.a); live.add(l.b); } });
+        return { short: false, lamps, plus, minus, find, node, live };
+    }
+    const won = (r, goal) => !r.short && r.lamps.every(l => goal === 'full' ? l.p > 0.9 : l.p > 0.04);
+
+    function start(i, again) {
+        st.lvl = i; const L = LEVELS[i];
+        st.w = L.rows[0].length; st.h = L.rows.length;
+        // embaralha até não estar resolvido
+        let tries = 0;
+        do {
+            st.grid = parse(L); st.minMoves = 0;
+            st.grid.forEach(t => {
+                if (t.k !== 'w' && t.k !== 'l') return;
+                const r = Math.floor(Math.random() * 4); for (let k = 0; k < r; k++) t.m = rot(t.m);
+                // menor número de giros para voltar a uma orientação correta
+                let m = t.m, need = 0; while (m !== t.sol && need < 4) { m = rot(m); need++; }
+                st.minMoves += need;
+            });
+            tries++;
+        } while (won(solve(st.grid), L.goal) && tries < 50);
+        st.moves = 0; st.won = false; st.anim = [];
+        layout(); refresh();
+        J.$('h-lvl').textContent = `Fase ${i + 1} de ${LEVELS.length}`;
+        J.$('goal').innerHTML = (L.goal === 'full' ? 'Faça <b>todas</b> as lâmpadas brilharem no máximo' : (st.grid.filter(t => t.k === 'l').length > 1 ? 'Acenda todas as lâmpadas' : 'Acenda a lâmpada')) + '<small>Toque numa peça para girá-la. A pilha não gira.</small>';
+        J.hideAll();
+    }
+    function refresh() {
+        st.res = solve(st.grid);
+        J.$('h-moves').textContent = st.moves + (st.moves === 1 ? ' giro' : ' giros');
+    }
+
+    cv.addEventListener('pointerdown', e => {
+        if (st.won || !st.w) return;
+        const p = J.pos(cv, e, LW), x = Math.floor((p.x - ox) / cell), y = Math.floor((p.y - oy) / cell), t = at(x, y);
+        if (!t || (t.k !== 'w' && t.k !== 'l')) return;
+        t.m = rot(t.m); t.a = -Math.PI / 2; st.moves++;
+        J.beep(520 + Math.random() * 80, .05, 'triangle', .08);
+        refresh();
+        if (won(st.res, LEVELS[st.lvl].goal)) win();
+        else if (st.res.short) J.toast('Curto-circuito! Os polos da pilha estão ligados direto.', 'bad');
+    });
+
+    function win() {
+        st.won = true; J.good();
+        const extra = st.moves - st.minMoves, s = extra <= 2 ? 3 : extra <= 8 ? 2 : 1;
+        st.stars[st.lvl] = Math.max(st.stars[st.lvl] || 0, s); save();
+        J.$('e-stars').textContent = '★'.repeat(s) + '☆'.repeat(3 - s);
+        J.$('e-fact').textContent = LEVELS[st.lvl].fact;
+        const last = st.lvl + 1 === LEVELS.length;
+        J.$('b-next').textContent = last ? 'Ver fases' : 'Próxima fase';
+        setTimeout(() => J.show('s-end'), 900);
+    }
+    function buildLevels() {
+        const box = J.$('levels'); box.innerHTML = '';
+        LEVELS.forEach((L, i) => {
+            const b = document.createElement('button'), s = st.stars[i] || 0;
+            b.className = 'btn'; b.innerHTML = `Fase ${i + 1}<small>${'★'.repeat(s)}${'☆'.repeat(3 - s)}</small>`;
+            b.disabled = i > 0 && !st.stars[i - 1]; b.onclick = () => start(i); box.appendChild(b);
+        });
+    }
+    buildLevels();
+    J.$('b-start').onclick = () => { const i = st.stars.findIndex(s => !s); start(i < 0 || i >= LEVELS.length ? (st.stars.length < LEVELS.length ? st.stars.length : 0) : i); };
+    J.$('b-retry').onclick = () => start(st.lvl);
+    J.$('b-next').onclick = () => { if (st.lvl + 1 < LEVELS.length) start(st.lvl + 1); else { buildLevels(); J.show('s-title'); } };
+    J.$('b-menu').onclick = () => { buildLevels(); J.show('s-title'); };
+    J.$('b-reset').onclick = () => start(st.lvl);
+    J.$('b-mute').onclick = () => { J.muted = !J.muted; J.$('b-mute').textContent = J.muted ? '🔇' : '🔊'; };
+
+    // ----- desenho
+    function wirePath(m, c) {
+        const h = c / 2;
+        ctx.beginPath();
+        for (const s of SIDES) if (m & s) { ctx.moveTo(0, 0); ctx.lineTo(DX[s] * h, DY[s] * h); }
+    }
+    function draw(t) {
+        if (!ctx) return;
+        ctx.fillStyle = '#fffaf0'; ctx.fillRect(0, 0, LW, LH);
+        if (!st.res) return;
+        const r = st.res;
+        // placa de circuito
+        J.rr(ctx, ox - 10, oy - 10, cell * st.w + 20, cell * st.h + 20, 18); J.fs(ctx, '#2f7a5b', 3);
+        ctx.fillStyle = 'rgba(255,255,255,.07)';
+        for (let y = 0; y < st.h; y++) for (let x = 0; x < st.w; x++) { J.rr(ctx, ox + x * cell + 4, oy + y * cell + 4, cell - 8, cell - 8, 12); ctx.fill(); }
+        for (const tile of st.grid) {
+            if (tile.k === 'e') continue;
+            const cx = ox + tile.x * cell + cell / 2, cy = oy + tile.y * cell + cell / 2;
+            tile.a *= 0.75; if (Math.abs(tile.a) < 0.01) tile.a = 0;
+            ctx.save(); ctx.translate(cx, cy); ctx.rotate(tile.a);
+            const hot = n => r.live && r.live.has(n) && !r.short;
+            if (tile.k === 'w') {
+                const net = r.find(r.node(tile, SIDES.find(s => tile.m & s)));
+                const on = hot(net), sh = r.short && (net === r.plus);
+                wirePath(tile.m, cell); J.line(ctx, cell * 0.22); ctx.stroke();
+                wirePath(tile.m, cell); J.line(ctx, cell * 0.12, sh ? '#ff5a5f' : on ? '#ffd23f' : '#c08a4a'); ctx.stroke();
+                if (on) { // elétrons correndo
+                    ctx.fillStyle = '#fff';
+                    for (const s of SIDES) if (tile.m & s) { const k = ((t * 1.2) % 1); ctx.beginPath(); ctx.arc(DX[s] * cell / 2 * k, DY[s] * cell / 2 * k, cell * 0.035, 0, 7); ctx.fill(); }
+                }
+                J.circle(ctx, 0, 0, cell * 0.11, '#c08a4a', 2.5);
+            } else if (tile.k === 'b') {
+                wirePath(tile.m, cell); J.line(ctx, cell * 0.22); ctx.stroke();
+                wirePath(tile.m, cell); J.line(ctx, cell * 0.12, '#c08a4a'); ctx.stroke();
+                J.rr(ctx, -cell * 0.34, -cell * 0.2, cell * 0.68, cell * 0.4, 8); J.fs(ctx, '#3d6ff0', 3);
+                J.rr(ctx, cell * 0.08, -cell * 0.2, cell * 0.26, cell * 0.4, 6); J.fs(ctx, '#ff5a5f', 3);
+                J.text(ctx, '−', -cell * 0.18, 0, cell * 0.26, '#fff', 'center', 700);
+                J.text(ctx, '+', cell * 0.21, 0, cell * 0.26, '#fff', 'center', 700);
+            } else {
+                const lamp = r.lamps.find(l => l.t === tile), p = r.short ? 0 : Math.min(1, lamp.p);
+                wirePath(tile.m, cell); J.line(ctx, cell * 0.22); ctx.stroke();
+                wirePath(tile.m, cell); J.line(ctx, cell * 0.12, p > 0.01 ? '#ffd23f' : '#c08a4a'); ctx.stroke();
+                ctx.rotate(-tile.a);   // a lâmpada fica sempre de pé
+                if (p > 0.01) { const g = ctx.createRadialGradient(0, -cell * 0.06, 2, 0, -cell * 0.06, cell * (0.3 + 0.5 * p)); g.addColorStop(0, `rgba(255,230,80,${0.5 + 0.5 * p})`); g.addColorStop(1, 'rgba(255,230,80,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -cell * 0.06, cell * (0.3 + 0.5 * p), 0, 7); ctx.fill(); }
+                J.rr(ctx, -cell * 0.12, cell * 0.12, cell * 0.24, cell * 0.16, 4); J.fs(ctx, '#9aa0ad', 2.5);
+                ctx.beginPath(); ctx.arc(0, -cell * 0.06, cell * 0.22, 0, 7);
+                const lit = p > 0.01 ? `rgb(255,${Math.round(240 - 30 * p)},${Math.round(150 - 120 * p)})` : '#eef3f7';
+                J.fs(ctx, lit, 3);
+                J.line(ctx, 2); ctx.beginPath(); ctx.moveTo(-cell * 0.06, cell * 0.1); ctx.lineTo(-cell * 0.06, -cell * 0.04); ctx.lineTo(0, -cell * 0.1); ctx.lineTo(cell * 0.06, -cell * 0.04); ctx.lineTo(cell * 0.06, cell * 0.1); ctx.stroke();
+            }
+            ctx.restore();
+        }
+        if (r.short) {
+            const b = st.grid.find(q => q.k === 'b'), cx = ox + b.x * cell + cell / 2, cy = oy + b.y * cell + cell / 2;
+            for (let i = 0; i < 6; i++) { const a = t * 9 + i; ctx.beginPath(); ctx.moveTo(cx, cy - cell * 0.3); ctx.lineTo(cx + Math.cos(a) * cell * 0.4, cy - cell * 0.3 + Math.sin(a) * cell * 0.3); J.line(ctx, 3, '#ffd23f'); ctx.stroke(); }
+        }
+    }
+    function loop(now) { draw(now / 1000); requestAnimationFrame(loop); }
+    requestAnimationFrame(loop);
+
+    window.__LAMP = { LEVELS, parse, solve, won, st, start, refresh, check() {
+        return LEVELS.map((L, i) => { st.w = L.rows[0].length; st.h = L.rows.length; st.grid = parse(L); const r = solve(st.grid); return [i + 1, won(r, L.goal), r.short, r.lamps.map(l => l.p.toFixed(2)).join('/')]; });
+    } };
+}
+</script>
+</body>
+</html>

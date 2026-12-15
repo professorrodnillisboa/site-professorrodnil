@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Osmose na Célula | Prof. Rodnil Lisbôa</title>
+    <meta name="description" content="Simulação de osmose: coloque uma hemácia ou uma célula vegetal em soluções de concentrações diferentes e veja a água entrar e sair.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../_comum/sim.css">
+</head>
+<body>
+<header class="top">
+    <a class="back" href="../../simulacoes.html">← Simulações</a>
+    <h1>Osmose na Célula</h1>
+    <span class="tag">Biologia</span>
+</header>
+
+<div class="wrap">
+    <div class="sim">
+        <div>
+            <div class="box view"><canvas id="cv" aria-label="Célula em solução com moléculas de água atravessando a membrana"></canvas></div>
+            <div class="readouts">
+                <div class="read"><span>Solução externa</span><b id="r-type">–</b></div>
+                <div class="read"><span>Volume da célula</span><b id="r-vol">–</b></div>
+                <div class="read"><span>Fluxo de água</span><b id="r-flow">–</b></div>
+                <div class="read"><span>Estado</span><b id="r-state">–</b></div>
+            </div>
+        </div>
+        <aside class="box panel">
+            <h2>Controles</h2>
+            <div class="ctl">
+                <label>Célula</label>
+                <div class="seg" id="cell">
+                    <button data-v="animal" aria-pressed="true">Hemácia</button>
+                    <button data-v="plant" aria-pressed="false">Célula vegetal</button>
+                </div>
+            </div>
+            <div class="ctl">
+                <label for="out">Sal na solução externa <output for="out"></output></label>
+                <input type="range" id="out" min="0" max="3" step="0.05" value="0.9">
+                <small>O interior da célula equivale a cerca de 0,9% de NaCl.</small>
+            </div>
+            <div class="ctl">
+                <label>Atalhos</label>
+                <div class="btns" style="margin-top:6px">
+                    <button class="btn" data-set="0">Água destilada</button>
+                    <button class="btn" data-set="0.9">Soro fisiológico</button>
+                    <button class="btn" data-set="3">Água do mar</button>
+                </div>
+            </div>
+            <label class="check"><input type="checkbox" id="mol" checked> Mostrar moléculas</label>
+            <div class="btns">
+                <button class="btn primary" id="reset">Nova célula</button>
+            </div>
+        </aside>
+    </div>
+
+    <section class="box learn">
+        <h2>O que observar</h2>
+        <div class="cols">
+            <div>
+                <h3>Para onde vai a água?</h3>
+                <p>A membrana deixa a água passar, mas segura o sal. A água se move do lado com <b>menos soluto</b> para o lado com <b>mais soluto</b>, até as concentrações se igualarem ou alguma força impedir.</p>
+                <ul>
+                    <li><b>Hipotônica</b>: menos sal fora; a água entra.</li>
+                    <li><b>Isotônica</b>: mesma concentração; entra e sai na mesma taxa.</li>
+                    <li><b>Hipertônica</b>: mais sal fora; a água sai.</li>
+                </ul>
+            </div>
+            <div>
+                <h3>Hemácia</h3>
+                <p>Sem parede celular, a hemácia incha em água destilada até a membrana romper: é a <b>hemólise</b>. Em água salgada, ela perde água e fica murcha e cheia de pontas: é a <b>crenação</b>. Por isso o soro aplicado na veia tem 0,9% de NaCl.</p>
+            </div>
+            <div>
+                <h3>Célula vegetal</h3>
+                <p>A parede celular resiste à entrada de água: a célula fica <b>túrgida</b>, firme, e não estoura. Em solução hipertônica, o vacúolo perde água e a membrana se descola da parede: é a <b>plasmólise</b>, que deixa a folha murcha. Por isso a salada temperada cedo murcha.</p>
+            </div>
+        </div>
+    </section>
+</div>
+
+<script src="../_comum/sim.js"></script>
+<script>
+{
+    const K = SimKit, cv = document.getElementById('cv');
+    let W, H, ctx;
+    const IN0 = 0.9;
+    const st = { cell: 'animal', out: 0.9, vol: 1, solute: 1, burst: 0, mol: true, parts: [], flowAvg: 0, fragments: [] };
+
+    function resize() { ({ ctx, w: W, h: H } = K.fit(cv, 10 / 16)); }
+    window.addEventListener('resize', resize); resize();
+    const outIn = document.getElementById('out');
+    K.bind('out', v => K.num(v, 2) + '%', v => st.out = v);
+    document.querySelectorAll('[data-set]').forEach(b => b.onclick = () => { outIn.value = b.dataset.set; outIn.dispatchEvent(new Event('input')); });
+    K.seg('cell', v => { st.cell = v; reset(); });
+    document.getElementById('mol').onchange = e => st.mol = e.target.checked;
+    document.getElementById('reset').onclick = reset;
+    function reset() { st.vol = 1; st.burst = 0; st.fragments = []; seedParts(); }
+
+    // Raio base da célula em px
+    const R0 = () => Math.min(W, H) * 0.24;
+    const inConc = () => IN0 / st.vol;   // soluto fixo, volume muda
+
+    // Partículas: água (azul) e sal (laranja); a posição é relativa ao centro
+    function seedParts() {
+        st.parts = [];
+        for (let i = 0; i < 220; i++) st.parts.push({ k: 'w', x: Math.random(), y: Math.random(), vx: 0, vy: 0, free: true });
+    }
+    seedParts();
+    const SALT_OUT = Array.from({ length: 130 }, () => ({ x: 0.03 + Math.random() * 0.94, y: 0.03 + Math.random() * 0.82, s: 0.5 + Math.random(), p: Math.random() * 7 }));
+    const SALT_IN = Array.from({ length: 36 }, () => ({ a: Math.random() * 7, d: Math.sqrt(Math.random()) * 0.72, s: 0.3 + Math.random() * 0.5, p: Math.random() * 7 }));
+
+    function cellR(a) {
+        // contorno: hemácia murcha ganha pontas; normal é suave
+        const base = R0() * Math.sqrt(st.vol);
+        if (st.cell === 'animal' && st.vol < 0.85) {
+            const spikes = (0.85 - st.vol) * 0.9;
+            return base * (1 + spikes * 0.5 * Math.sin(a * 11) * Math.sin(a * 3 + 1));
+        }
+        return base * (1 + 0.02 * Math.sin(a * 3 + performance.now() / 700));
+    }
+
+    function update(dt) {
+        if (st.burst) {
+            st.burst += dt;
+            st.fragments.forEach(f => { f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= 0.97; f.vy *= 0.97; f.r += f.dr * dt; });
+            return 0;
+        }
+        // fluxo osmótico ∝ diferença de concentração menos a pressão da parede
+        let drive = inConc() - st.out;
+        if (st.cell === 'plant' && st.vol > 1) drive -= (st.vol - 1) * 6;   // pressão de turgor
+        const flow = drive * 0.2;
+        let v = st.vol + flow * dt;
+        if (st.cell === 'plant') v = Math.max(0.35, Math.min(1.12, v));
+        else v = Math.max(0.42, v);
+        const real = (v - st.vol) / dt;
+        st.vol = v;
+        st.flowAvg += (real - st.flowAvg) * Math.min(1, dt * 3);
+        if (st.cell === 'animal' && st.vol > 1.55) burst();
+        return real;
+    }
+
+    function burst() {
+        st.burst = 0.001;
+        const r = R0() * Math.sqrt(st.vol);
+        for (let i = 0; i < 18; i++) {
+            const a = i / 18 * Math.PI * 2 + Math.random() * 0.2;
+            st.fragments.push({ x: Math.cos(a) * r, y: Math.sin(a) * r, vx: Math.cos(a) * (60 + Math.random() * 60), vy: Math.sin(a) * (60 + Math.random() * 60), a, r: 10 + Math.random() * 8, dr: -1.5 });
+        }
+    }
+
+    function drawSalt(x, y, s) {
+        ctx.beginPath(); ctx.arc(x, y, s, 0, 7); K.fs(ctx, '#ff8a3d', 1.2);
+    }
+
+    function draw(flow) {
+        // fundo da solução: mais sal, mais amarelado
+        const t = Math.min(1, st.out / 3);
+        ctx.fillStyle = `rgb(${Math.round(222 + 30 * t)},${Math.round(240 - 10 * t)},${Math.round(255 - 60 * t)})`;
+        ctx.fillRect(0, 0, W, H);
+        const cx = W / 2, cy = H / 2, nPts = 90;
+        // sal fora: quantidade proporcional
+        const nOut = Math.round(st.out * 40), now = performance.now() / 1000;
+        for (let i = 0; i < nOut; i++) {
+            const q = SALT_OUT[i], x = (q.x + 0.02 * Math.sin(now * q.s + q.p)) * W, y = (q.y + 0.02 * Math.cos(now * q.s + q.p)) * H;
+            const inside = st.cell === 'plant'
+                ? Math.abs(x - cx) < R0() * 1.125 + 16 && Math.abs(y - cy) < R0() * 1.025 + 16
+                : Math.hypot(x - cx, y - cy) < cellR(Math.atan2(y - cy, x - cx)) + 8;
+            if (!inside) drawSalt(x, y, 4);
+        }
+        if (st.burst) {
+            st.fragments.forEach(f => { if (f.r > 0) { ctx.beginPath(); ctx.arc(cx + f.x, cy + f.y, f.r, f.a, f.a + 1.6); ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.strokeStyle = '#e0414c'; ctx.stroke(); } });
+            ctx.fillStyle = '#25203d'; ctx.font = '700 26px Fredoka'; ctx.textAlign = 'center';
+            ctx.fillText('A hemácia estourou! (hemólise)', cx, cy);
+            ctx.font = '500 15px Fredoka'; ctx.fillText('Toque em "Nova célula" para tentar de novo', cx, cy + 26);
+        } else {
+            // parede celular (vegetal)
+            if (st.cell === 'plant') {
+                const w = R0() * 2.25, h = R0() * 2.05;
+                K.rr(ctx, cx - w / 2 - 10, cy - h / 2 - 10, w + 20, h + 20, 24); K.fs(ctx, '#7cc36a', 3);
+                K.rr(ctx, cx - w / 2, cy - h / 2, w, h, 18); K.fs(ctx, 'rgba(255,255,255,.75)', 2);
+            }
+            // citoplasma / membrana
+            ctx.beginPath();
+            for (let i = 0; i <= nPts; i++) {
+                const a = i / nPts * Math.PI * 2; let r = cellR(a);
+                let x = Math.cos(a) * r, y = Math.sin(a) * r;
+                if (st.cell === 'plant') {
+                    // membrana encostada na parede quando túrgida
+                    const w = R0() * 1.12, h = R0() * 1.02, k = Math.min(1, st.vol);
+                    const sx = Math.max(-w, Math.min(w, Math.cos(a) * w * 1.4)), sy = Math.max(-h, Math.min(h, Math.sin(a) * h * 1.4));
+                    const press = Math.max(0, Math.min(1, (st.vol - 0.7) / 0.3));
+                    x = x * (1 - press) + sx * press * Math.min(1, k + 0.05); y = y * (1 - press) + sy * press * Math.min(1, k + 0.05);
+                }
+                i ? ctx.lineTo(cx + x, cy + y) : ctx.moveTo(cx + x, cy + y);
+            }
+            ctx.closePath();
+            const cellFill = st.cell === 'animal' ? '#ef5b5b' : '#c8ec9a';
+            K.fs(ctx, cellFill, 3.5);
+            if (st.cell === 'animal') {
+                // centro mais claro (formato bicôncavo)
+                ctx.beginPath(); ctx.ellipse(cx, cy, R0() * Math.sqrt(st.vol) * 0.45 * Math.min(1, 1.6 - st.vol * 0.6), R0() * Math.sqrt(st.vol) * 0.45 * Math.min(1, 1.6 - st.vol * 0.6), 0, 0, 7);
+                ctx.fillStyle = 'rgba(255,200,200,.5)'; ctx.fill();
+            } else {
+                // vacúolo e núcleo
+                const vr = R0() * Math.sqrt(Math.max(0.05, st.vol - 0.25)) * 0.75;
+                ctx.beginPath(); ctx.ellipse(cx + 6, cy, vr * 1.1, vr * 0.9, 0, 0, 7); K.fs(ctx, '#bfe3ff', 2.5);
+                ctx.beginPath(); ctx.arc(cx - vr * 0.9, cy - vr * 0.6, 12, 0, 7); K.fs(ctx, '#8b5cf6', 2);
+                for (let i = 0; i < 6; i++) { const a = i * 1.1 + 0.4, d = vr * 1.05; ctx.beginPath(); ctx.ellipse(cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.9, 9, 5, a, 0, 7); K.fs(ctx, '#3fa34d', 1.5); }
+            }
+            // sal dentro (quantidade fixa)
+            for (let i = 0; i < 36; i++) {
+                const q = SALT_IN[i], a = q.a + 0.3 * Math.sin(now * q.s + q.p), d = q.d;
+                const r = R0() * Math.sqrt(st.vol) * d * (st.vol < 0.85 ? 0.85 : 1);
+                if (st.cell === 'animal') drawSalt(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 3.5);
+            }
+        }
+        // moléculas de água atravessando a membrana
+        if (st.mol && !st.burst) {
+            const dir = Math.sign(flow), rate = Math.min(1, Math.abs(flow) * 6);
+            st.parts.forEach((p, i) => {
+                p.x += 0.002 * (dir || 1) * (0.4 + rate);
+                if (p.x > 1) p.x -= 1;
+                if (p.x < 0) p.x += 1;
+                const a = p.y * Math.PI * 2, base = cellR(a);
+                // p.x é a "fase" do caminho: de dentro (0.6·R) para fora (1.4·R) quando entra água vai do fora para dentro
+                const span = Math.abs(flow) < 0.004 ? 0.2 : 0.45;
+                const ph = dir >= 0 ? 1 - p.x : p.x;      // dir>0: entra (de fora para dentro)
+                const r = base * (1 - span + 2 * span * ph);
+                const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+                if (i % 2 === 0 || rate > 0.3) {
+                    ctx.beginPath(); ctx.arc(x, y, 3, 0, 7);
+                    ctx.fillStyle = 'rgba(40,120,240,.85)'; ctx.fill();
+                }
+            });
+        }
+        // legenda
+        ctx.textAlign = 'left'; ctx.font = '600 13px Fredoka';
+        ctx.beginPath(); ctx.arc(20, H - 40, 4, 0, 7); ctx.fillStyle = 'rgba(40,120,240,.85)'; ctx.fill();
+        ctx.fillStyle = '#25203d'; ctx.fillText('água', 30, H - 36);
+        drawSalt(20, H - 20, 4); ctx.fillStyle = '#25203d'; ctx.fillText('sal (não atravessa a membrana)', 30, H - 16);
+    }
+
+    function readouts() {
+        const d = st.out - IN0;
+        const type = Math.abs(d) < 0.05 ? 'Isotônica' : d < 0 ? 'Hipotônica' : 'Hipertônica';
+        document.getElementById('r-type').textContent = type;
+        document.getElementById('r-vol').textContent = st.burst ? '–' : Math.round(st.vol * 100) + '%';
+        const f = st.flowAvg;
+        document.getElementById('r-flow').textContent = st.burst ? '–' : Math.abs(f) < 0.003 ? 'equilibrado' : f > 0 ? 'água entrando' : 'água saindo';
+        let s;
+        if (st.burst) s = 'Hemólise';
+        else if (st.cell === 'animal') s = st.vol > 1.3 ? 'Inchada, perto de romper' : st.vol > 1.05 ? 'Inchando' : st.vol < 0.85 ? 'Crenada (murcha)' : 'Normal';
+        else s = st.vol > 1.03 ? 'Túrgida' : st.vol < 0.75 ? 'Plasmolisada' : st.vol < 0.95 ? 'Flácida' : 'Normal';
+        document.getElementById('r-state').textContent = s;
+    }
+
+    let last = performance.now();
+    function loop(now) {
+        const dt = Math.min(0.05, (now - last) / 1000); last = now;
+        const flow = update(dt);
+        draw(flow);
+        readouts();
+        requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

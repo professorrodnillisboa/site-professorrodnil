@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Glóbulo Branco | Prof. Rodnil Lisbôa</title>
+    <meta name="description" content="Jogo de biologia: seja um neutrófilo dentro do vaso sanguíneo e englobe as bactérias antes que elas se multipliquem. Use os anticorpos a seu favor.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../_comum/jogo.css">
+    <style>
+        .meter { width: 100%; display: flex; align-items: center; gap: 10px; font-weight: 600; }
+        .meter .track { flex: 1; height: 20px; border: 3px solid var(--ink); border-radius: 99px; background: #fff; overflow: hidden; }
+        .meter .fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--green), var(--yellow) 60%, var(--red)); transition: width .2s; }
+        .hint { color: var(--muted); font-size: 14.5px; text-align: center; margin: 0; }
+    </style>
+</head>
+<body>
+<header class="bar">
+    <a href="../../jogos.html">← Jogos</a>
+    <h1>Glóbulo Branco</h1>
+    <div class="hud"><span id="h-wave">Onda 1</span><span id="h-score">0 pts</span><span id="h-bac">0 bactérias</span></div>
+    <button class="icon" id="b-mute" aria-label="Som">🔊</button>
+</header>
+
+<main class="stage">
+    <div class="meter"><span>Infecção</span><div class="track"><div class="fill" id="m-fill"></div></div></div>
+    <div class="box" style="width:100%"><canvas class="game" id="cv" aria-label="Vaso sanguíneo com bactérias"></canvas></div>
+    <p class="hint">Toque e segure onde quer ir (ou use as setas / WASD). Encoste nas bactérias para englobá-las. Evite as hemácias: elas não são inimigas.</p>
+</main>
+
+<section class="screen on" id="s-title">
+    <div class="card">
+        <h2>Glóbulo Branco</h2>
+        <p>Você é um <b>neutrófilo</b>, a célula de defesa que chega primeiro a uma infecção. Persiga as bactérias e englobe cada uma, um processo chamado <b>fagocitose</b>.</p>
+        <p>Seja rápido: bactérias se dividem em duas a cada poucos segundos. Se a infecção encher a barra, o corpo perde a batalha.</p>
+        <p>Pegue os <b>anticorpos</b> (em forma de Y): eles grudam nas bactérias e deixam todas lentas e fáceis de achar.</p>
+        <p id="best"></p>
+        <div class="row"><button class="btn primary" id="b-start">Entrar no vaso</button></div>
+    </div>
+</section>
+<section class="screen" id="s-wave">
+    <div class="card">
+        <h2 id="w-title">Onda 1 vencida!</h2>
+        <div class="fact" id="w-fact"></div>
+        <div class="row"><button class="btn primary" id="b-cont">Próxima onda</button></div>
+    </div>
+</section>
+<section class="screen" id="s-end">
+    <div class="card">
+        <h2>A infecção venceu</h2>
+        <p class="big" id="e-score">0</p>
+        <p id="e-text"></p>
+        <div class="row"><button class="btn primary" id="b-again">Tentar de novo</button></div>
+    </div>
+</section>
+
+<script src="../_comum/jogo.js"></script>
+<script>
+{
+    const J = Jogo, cv = J.$('cv');
+    const MAXB = 60;
+    let ctx, LW = 960, LH = 560;
+    function resize() {
+        const narrow = (cv.parentElement.clientWidth || 960) < 640;
+        LW = narrow ? 540 : 960; LH = narrow ? 620 : 560;
+        ({ ctx } = J.fit(cv, LW, LH));
+        if (st.me) { st.me.x = Math.min(st.me.x, LW - 30); st.me.y = Math.min(st.me.y, LH - 50); st.bac.forEach(b => { b.x = Math.min(b.x, LW - 10); b.y = Math.min(b.y, LH - 30); }); }
+    }
+
+    const FACTS = [
+        'Neutrófilos são os glóbulos brancos mais numerosos do sangue: cerca de 60% deles. Vivem poucos dias e são produzidos sem parar pela medula óssea.',
+        'Em condições ideais, algumas bactérias se dividem a cada 20 minutos. Uma só pode virar mais de um milhão em 7 horas. Por isso a resposta rápida é tão importante.',
+        'O pus é formado, em grande parte, por neutrófilos mortos depois de combaterem a infecção.',
+        'Anticorpos são produzidos pelos linfócitos B. Eles não matam a bactéria sozinhos: marcam o invasor para que os fagócitos o encontrem e englobem mais fácil.',
+        'Antibióticos atrapalham a multiplicação ou a parede das bactérias. Parar o tratamento antes da hora pode deixar sobreviver justamente as mais resistentes.',
+        'Hemácias não têm núcleo e vivem cerca de 120 dias. Elas carregam o oxigênio, e as células de defesa não devem atacá-las.'
+    ];
+
+    const st = {};
+    window.addEventListener('resize', resize); resize();
+    const keys = {};
+    let pointer = null;
+    function reset() {
+        Object.assign(st, { wave: 1, score: 0, me: { x: LW / 2, y: LH / 2, vx: 0, vy: 0, r: 26, gulp: 0 }, bac: [], rbc: [], abs: [], parts: [], marked: 0, running: false, hurt: 0, flow: 0 });
+        for (let i = 0; i < 9; i++) st.rbc.push(newRbc(Math.random() * LW));
+        startWave();
+    }
+    function newRbc(x) { return { x, y: 40 + Math.random() * (LH - 80), r: 22 + Math.random() * 5, a: Math.random() * 7, s: 40 + Math.random() * 40 }; }
+    function newBac(x, y) {
+        const a = Math.random() * 7;
+        return { x: x ?? (60 + Math.random() * (LW - 120)), y: y ?? (50 + Math.random() * (LH - 100)), a, t: 0, div: divTime() * (0.6 + Math.random() * 0.8), spin: (Math.random() - .5) * 2 };
+    }
+    const divTime = () => Math.max(3.2, 9 - st.wave * 1.1);
+    function startWave() {
+        st.bac = []; st.abs = [];
+        const n = 4 + st.wave * 2;
+        for (let i = 0; i < n; i++) { let b; do b = newBac(); while (Math.hypot(b.x - st.me.x, b.y - st.me.y) < 160); st.bac.push(b); }
+        st.marked = 0; st.abTimer = 4; st.running = true; J.hideAll(); hud();
+    }
+    function hud() {
+        J.$('h-wave').textContent = 'Onda ' + st.wave;
+        J.$('h-score').textContent = st.score + ' pts';
+        J.$('h-bac').textContent = st.bac.length + (st.bac.length === 1 ? ' bactéria' : ' bactérias');
+        J.$('m-fill').style.width = Math.min(100, st.bac.length / MAXB * 100) + '%';
+    }
+
+    // ----- controles
+    cv.addEventListener('pointerdown', e => { pointer = J.pos(cv, e, LW); cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', e => { if (pointer) pointer = J.pos(cv, e, LW); });
+    const release = () => pointer = null;
+    cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release);
+    window.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; if (e.key.startsWith('Arrow')) e.preventDefault(); });
+    window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+    function update(dt) {
+        const me = st.me;
+        st.flow += dt;
+        // movimento do neutrófilo
+        let ax = 0, ay = 0;
+        if (keys.arrowleft || keys.a) ax -= 1; if (keys.arrowright || keys.d) ax += 1;
+        if (keys.arrowup || keys.w) ay -= 1; if (keys.arrowdown || keys.s) ay += 1;
+        if (pointer) { const dx = pointer.x - me.x, dy = pointer.y - me.y, d = Math.hypot(dx, dy); if (d > 8) { ax = dx / d * Math.min(1, d / 60); ay = dy / d * Math.min(1, d / 60); } }
+        const acc = 1400, l = Math.hypot(ax, ay); if (l > 1) { ax /= l; ay /= l; }
+        me.vx += ax * acc * dt; me.vy += ay * acc * dt;
+        me.vx *= Math.pow(0.02, dt); me.vy *= Math.pow(0.02, dt);
+        const sp = Math.hypot(me.vx, me.vy), max = 300; if (sp > max) { me.vx *= max / sp; me.vy *= max / sp; }
+        me.x = Math.max(me.r, Math.min(LW - me.r, me.x + me.vx * dt)); me.y = Math.max(me.r + 20, Math.min(LH - me.r - 20, me.y + me.vy * dt));
+        me.gulp = Math.max(0, me.gulp - dt * 3); st.hurt = Math.max(0, st.hurt - dt);
+        // hemácias correm com o sangue
+        st.rbc.forEach(c => { c.x += c.s * dt; c.a += dt * 0.6; if (c.x > LW + 40) Object.assign(c, newRbc(-40));
+            const d = Math.hypot(c.x - me.x, c.y - me.y);
+            if (d < c.r + me.r - 6) { // empurra e penaliza
+                const nx = (me.x - c.x) / d, ny = (me.y - c.y) / d; me.vx += nx * 40; me.vy += ny * 40; me.x += nx * 2; me.y += ny * 2;
+                const toward = (me.vx * (c.x - me.x) + me.vy * (c.y - me.y)) / d;
+                if (st.hurt <= 0 && toward > 90) { st.score = Math.max(0, st.score - 5); st.hurt = 1; J.toast('Ei! Hemácia é célula do corpo. Não ataque.', 'bad', 1400); J.bad(); hud(); }
+            } });
+        // bactérias
+        const slow = st.marked > 0 ? 0.35 : 1;
+        st.marked = Math.max(0, st.marked - dt);
+        const born = [];
+        st.bac.forEach(b => {
+            b.t += dt * slow;
+            // fogem um pouco do neutrófilo e vagam
+            const dx = b.x - me.x, dy = b.y - me.y, d = Math.hypot(dx, dy) || 1;
+            b.a += b.spin * dt;
+            let vx = Math.cos(b.a) * 35, vy = Math.sin(b.a) * 35;
+            if (d < 170) { vx += dx / d * 70; vy += dy / d * 70; }
+            vx += 25;   // corrente sanguínea
+            b.x += vx * dt * slow; b.y += vy * dt * slow;
+            if (b.x > LW + 20) b.x = -20; if (b.x < -20) b.x = LW + 20;
+            if (b.y < 30 || b.y > LH - 30) { b.a = -b.a; b.y = Math.max(30, Math.min(LH - 30, b.y)); }
+            if (b.t > b.div && st.bac.length + born.length < MAXB + 5) { b.t = 0; b.div = divTime() * (0.6 + Math.random() * 0.8); born.push(newBac(b.x + 8, b.y + 8)); b.x -= 6; }
+        });
+        if (born.length) { st.bac.push(...born); hud(); }
+        // fagocitose
+        st.bac = st.bac.filter(b => {
+            if (Math.hypot(b.x - me.x, b.y - me.y) < me.r + 12) {
+                st.score += 10; me.gulp = 1; J.beep(520 + Math.random() * 200, .08, 'triangle', .1);
+                for (let i = 0; i < 8; i++) { const a = Math.random() * 7; st.parts.push({ x: b.x, y: b.y, vx: Math.cos(a) * 80, vy: Math.sin(a) * 80, life: .6 }); }
+                return false;
+            } return true;
+        });
+        // anticorpos
+        st.abTimer -= dt;
+        if (st.abTimer <= 0 && st.abs.length < 1) { st.abs.push({ x: 80 + Math.random() * (LW - 160), y: 60 + Math.random() * (LH - 120), t: 0 }); st.abTimer = 10 + Math.random() * 6; }
+        st.abs = st.abs.filter(a => { a.t += dt; if (Math.hypot(a.x - me.x, a.y - me.y) < me.r + 18) { st.marked = 6; J.good(); J.toast('Anticorpos! As bactérias foram marcadas e ficaram lentas.', 'good'); return false; } return a.t < 9; });
+        st.parts.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }); st.parts = st.parts.filter(p => p.life > 0);
+        hud();
+        if (!st.bac.length) waveWon();
+        else if (st.bac.length >= MAXB) lose();
+    }
+    function waveWon() {
+        st.running = false; J.good();
+        J.$('w-title').textContent = `Onda ${st.wave} vencida!`;
+        J.$('w-fact').textContent = FACTS[(st.wave - 1) % FACTS.length];
+        st.score += 50; hud(); J.show('s-wave');
+    }
+    function lose() {
+        st.running = false; J.bad();
+        const best = J.best('globulo', st.score);
+        J.$('e-score').textContent = st.score + ' pts';
+        J.$('e-text').textContent = `Você chegou à onda ${st.wave}. Recorde: ${best} pts. Na vida real, quando os neutrófilos não dão conta, o sistema imune chama reforços: macrófagos, linfócitos e anticorpos.`;
+        J.show('s-end');
+    }
+    J.$('best').textContent = J.best('globulo') ? 'Seu recorde: ' + J.best('globulo') + ' pts' : '';
+    J.$('b-start').onclick = reset; J.$('b-again').onclick = reset;
+    J.$('b-cont').onclick = () => { st.wave++; startWave(); };
+    J.$('b-mute').onclick = () => { J.muted = !J.muted; J.$('b-mute').textContent = J.muted ? '🔇' : '🔊'; };
+
+    // ----- desenho
+    function drawRbc(c) {
+        ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.a);
+        ctx.beginPath(); ctx.ellipse(0, 0, c.r, c.r * 0.82, 0, 0, 7); J.fs(ctx, '#e0414c', 3);
+        ctx.beginPath(); ctx.ellipse(0, 0, c.r * 0.45, c.r * 0.35, 0, 0, 7); ctx.fillStyle = '#b8323c'; ctx.fill();
+        ctx.restore();
+    }
+    function drawBac(b, t) {
+        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.a);
+        const grow = 1 + 0.4 * Math.min(1, b.t / b.div);
+        J.line(ctx, 2, '#25203d');
+        ctx.beginPath(); ctx.moveTo(-14 * grow, 0); ctx.quadraticCurveTo(-24 * grow, Math.sin(t * 12 + b.x) * 6, -30 * grow, 0); ctx.stroke();
+        J.rr(ctx, -14 * grow, -8, 28 * grow, 16, 8); J.fs(ctx, st.marked > 0 ? '#c7b7ff' : '#7ec850', 2.5);
+        if (b.t / b.div > 0.75) { ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(0, 8); J.line(ctx, 2); ctx.stroke(); }
+        ctx.fillStyle = '#25203d'; ctx.beginPath(); ctx.arc(6 * grow, -2, 2, 0, 7); ctx.arc(10 * grow, -2, 2, 0, 7); ctx.fill();
+        if (st.marked > 0) { ctx.rotate(-b.a); drawY(0, -18, 0.5); }
+        ctx.restore();
+    }
+    function drawY(x, y, s) {
+        ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+        ctx.beginPath(); ctx.moveTo(0, 18); ctx.lineTo(0, 0); ctx.lineTo(-13, -16); ctx.moveTo(0, 0); ctx.lineTo(13, -16);
+        J.line(ctx, 11); ctx.stroke(); J.line(ctx, 6, '#ffd23f'); ctx.stroke();
+        ctx.restore();
+    }
+    function drawMe(t) {
+        const me = st.me, n = 18;
+        ctx.save(); ctx.translate(me.x, me.y);
+        const stretch = Math.min(0.25, Math.hypot(me.vx, me.vy) / 1200), ang = Math.atan2(me.vy, me.vx);
+        ctx.beginPath();
+        for (let i = 0; i <= n; i++) {
+            const a = i / n * Math.PI * 2;
+            const wob = 1 + 0.08 * Math.sin(a * 5 + t * 4) + 0.06 * Math.sin(a * 3 - t * 3) + stretch * Math.cos(a - ang) + me.gulp * 0.15 * Math.sin(a * 6);
+            const x = Math.cos(a) * me.r * 1.25 * wob, y = Math.sin(a) * me.r * 1.25 * wob;
+            i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+        }
+        ctx.closePath();
+        ctx.globalAlpha = st.hurt > 0 && Math.sin(t * 30) > 0 ? 0.5 : 1;
+        J.fs(ctx, '#f2f4ff', 3.5);
+        // núcleo multilobulado
+        [[-8, -4], [2, -9], [9, 2], [-2, 7]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 7.5, 0, 7); ctx.fillStyle = '#8b5cf6'; ctx.fill(); });
+        // olhinhos
+        ctx.fillStyle = '#25203d'; ctx.beginPath(); ctx.arc(-6 + Math.cos(ang) * 4, -16, 3, 0, 7); ctx.arc(6 + Math.cos(ang) * 4, -16, 3, 0, 7); ctx.fill();
+        ctx.restore(); ctx.globalAlpha = 1;
+    }
+    function draw(t) {
+        // parede do vaso e plasma
+        const g = ctx.createLinearGradient(0, 0, 0, LH); g.addColorStop(0, '#f3a29b'); g.addColorStop(0.12, '#ffe1c9'); g.addColorStop(0.88, '#ffe1c9'); g.addColorStop(1, '#f3a29b');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, LW, LH);
+        ctx.fillStyle = 'rgba(224,65,76,.12)';
+        for (let i = 0; i < 14; i++) { const x = ((i * 97 + st.flow * 60) % (LW + 80)) - 40; ctx.beginPath(); ctx.ellipse(x, (i * 131) % LH, 30, 6, 0, 0, 7); ctx.fill(); }
+        J.line(ctx, 3); ctx.beginPath(); ctx.moveTo(0, 22); ctx.lineTo(LW, 22); ctx.moveTo(0, LH - 22); ctx.lineTo(LW, LH - 22); ctx.stroke();
+        ctx.fillStyle = 'rgba(37,32,61,.35)'; ctx.font = '600 14px Fredoka'; ctx.textAlign = 'right'; ctx.fillText('sentido do sangue →', LW - 16, 14);
+        st.rbc.forEach(drawRbc);
+        st.abs.forEach(a => { const s = 1 + 0.15 * Math.sin(t * 6); J.circle(ctx, a.x, a.y, 26 * s, 'rgba(255,210,63,.35)', 0); drawY(a.x, a.y, 1.2 * s); });
+        st.bac.forEach(b => drawBac(b, t));
+        st.parts.forEach(p => { ctx.globalAlpha = p.life / .6; J.circle(ctx, p.x, p.y, 4, '#7ec850', 1.5); }); ctx.globalAlpha = 1;
+        drawMe(t);
+        if (pointer) { ctx.setLineDash([4, 8]); J.line(ctx, 2, 'rgba(37,32,61,.4)'); ctx.beginPath(); ctx.moveTo(st.me.x, st.me.y); ctx.lineTo(pointer.x, pointer.y); ctx.stroke(); ctx.setLineDash([]); }
+    }
+    let last = performance.now();
+    function loop(now) {
+        const dt = Math.min(0.04, (now - last) / 1000); last = now;
+        if (st.running) update(dt);
+        if (st.me) draw(now / 1000);
+        requestAnimationFrame(loop);
+    }
+    reset(); st.running = false; J.show('s-title');
+    requestAnimationFrame(loop);
+    window.__GB = { st, reset };
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Titulação Ácido-Base | Prof. Rodnil Lisbôa</title>
+    <meta name="description" content="Simulação de titulação: pingue NaOH num ácido, acompanhe o pH, veja o indicador mudar de cor e descubra a concentração do ácido.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../_comum/sim.css">
+</head>
+<body>
+<header class="top">
+    <a class="back" href="../../simulacoes.html">← Simulações</a>
+    <h1>Titulação Ácido-Base</h1>
+    <span class="tag">Química</span>
+</header>
+
+<div class="wrap">
+    <div class="sim">
+        <div>
+            <div class="box view"><canvas id="cv" aria-label="Bureta, béquer e curva de pH"></canvas></div>
+            <div class="readouts">
+                <div class="read"><span>pH no béquer</span><b id="r-ph">–</b></div>
+                <div class="read"><span>NaOH adicionado</span><b id="r-vb">–</b></div>
+                <div class="read"><span>Ácido no béquer</span><b id="r-ca">–</b></div>
+                <div class="read"><span>Ponto de equivalência</span><b id="r-eq">?</b></div>
+            </div>
+        </div>
+        <aside class="box panel">
+            <h2>Bancada</h2>
+            <div class="ctl">
+                <label>Ácido no béquer (25,0 mL)</label>
+                <div class="seg" id="acid">
+                    <button data-v="forte" aria-pressed="true">HCl (forte)</button>
+                    <button data-v="fraco" aria-pressed="false">Ácido acético (fraco)</button>
+                </div>
+            </div>
+            <div class="ctl">
+                <label>Concentração do ácido</label>
+                <div class="seg" id="conc">
+                    <button data-v="known" aria-pressed="true">0,100 mol/L</button>
+                    <button data-v="unknown" aria-pressed="false">Desconhecida</button>
+                </div>
+                <small>No modo desconhecido, use o ponto de equivalência para descobrir a concentração.</small>
+            </div>
+            <div class="ctl">
+                <label>Indicador</label>
+                <div class="seg" id="ind">
+                    <button data-v="fenol" aria-pressed="true">Fenolftaleína</button>
+                    <button data-v="metil" aria-pressed="false">Alaranjado de metila</button>
+                    <button data-v="bromo" aria-pressed="false">Azul de bromotimol</button>
+                </div>
+            </div>
+            <div class="ctl">
+                <label>Bureta: NaOH 0,100 mol/L</label>
+                <div class="btns" style="margin-top:6px">
+                    <button class="btn" data-add="0.05">1 gota</button>
+                    <button class="btn" data-add="0.5">+0,5 mL</button>
+                    <button class="btn" data-add="5">+5 mL</button>
+                </div>
+                <div class="btns">
+                    <button class="btn blue" id="tap">Abrir torneira</button>
+                    <button class="btn" id="reset">Recomeçar</button>
+                </div>
+            </div>
+            <div class="btns"><button class="btn primary" id="reveal" hidden>Mostrar a concentração</button></div>
+        </aside>
+    </div>
+
+    <section class="box learn">
+        <h2>O que observar</h2>
+        <div class="cols">
+            <div>
+                <h3>Neutralização</h3>
+                <p>Cada OH⁻ que cai da bureta reage com um H⁺ do ácido formando água: H⁺ + OH⁻ → H₂O. Enquanto sobra ácido, o pH sobe devagar. Perto do <b>ponto de equivalência</b>, uma única gota faz o pH dar um salto.</p>
+            </div>
+            <div>
+                <h3>Descobrindo a concentração</h3>
+                <p>No ponto de equivalência, a quantidade de base adicionada é igual à de ácido que havia no béquer:</p>
+                <div class="formula">C<sub>ácido</sub> · V<sub>ácido</sub> = C<sub>base</sub> · V<sub>base</sub></div>
+                <p>Com 25,0 mL de ácido e NaOH 0,100 mol/L, se a viragem acontecer em 30,0 mL, a concentração do ácido é 0,100 · 30,0 / 25,0 = 0,120 mol/L.</p>
+            </div>
+            <div>
+                <h3>Escolhendo o indicador</h3>
+                <p>Cada indicador muda de cor numa faixa de pH: fenolftaleína entre 8,2 e 10; azul de bromotimol entre 6,0 e 7,6; alaranjado de metila entre 3,1 e 4,4. Com o ácido fraco, a equivalência fica em pH acima de 7 (a solução de acetato é básica), por isso a fenolftaleína funciona e o alaranjado de metila erra feio.</p>
+            </div>
+        </div>
+    </section>
+</div>
+
+<script src="../_comum/sim.js"></script>
+<script>
+{
+    const K = SimKit, cv = document.getElementById('cv');
+    let W, H, ctx;
+    const Va = 25, Cb = 0.1, Kw = 1e-14, Ka = 1.8e-5;
+    const st = { acid: 'forte', Ca: 0.1, hidden: false, ind: 'fenol', Vb: 0, curve: [[0, 0]], tap: false, drops: [], shown: false };
+
+    function resize() { ({ ctx, w: W, h: H } = K.fit(cv, 10 / 16)); }
+    window.addEventListener('resize', resize); resize();
+
+    // pH exato a partir do balanço de cargas
+    function pH(Vb) {
+        const V = Va + Vb, CA = st.Ca * Va / V, CB = Cb * Vb / V;
+        if (st.acid === 'forte') {
+            const d = CA - CB, h = (d + Math.sqrt(d * d + 4 * Kw)) / 2;
+            return -Math.log10(h);
+        }
+        const f = h => h + CB - Ka * CA / (Ka + h) - Kw / h;
+        let lo = -14, hi = 0;
+        for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (f(Math.pow(10, m)) > 0) hi = m; else lo = m; }
+        return -(lo + hi) / 2;
+    }
+    const Veq = () => st.Ca * Va / Cb;
+
+    function restart() {
+        st.Vb = 0; st.curve = [[0, pH(0)]]; st.drops = []; st.tap = false; st.shown = !st.hidden;
+        document.getElementById('tap').textContent = 'Abrir torneira';
+        document.getElementById('reveal').hidden = !st.hidden;
+    }
+    K.seg('acid', v => { st.acid = v; restart(); });
+    K.seg('conc', v => {
+        st.hidden = v === 'unknown';
+        st.Ca = st.hidden ? Math.round((0.06 + Math.random() * 0.12) * 1000) / 1000 : 0.1;
+        restart();
+    });
+    K.seg('ind', v => { st.ind = v; });
+    document.getElementById('reset').onclick = restart;
+    document.getElementById('reveal').onclick = () => { st.shown = true; document.getElementById('reveal').hidden = true; };
+    document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => add(parseFloat(b.dataset.add)));
+    const tapBtn = document.getElementById('tap');
+    tapBtn.onclick = () => { st.tap = !st.tap; tapBtn.textContent = st.tap ? 'Fechar torneira' : 'Abrir torneira'; };
+
+    function add(v) {
+        const room = 50 - st.Vb;
+        v = Math.min(v, room);
+        if (v <= 0) { st.tap = false; tapBtn.textContent = 'Abrir torneira'; return; }
+        st.Vb = Math.round((st.Vb + v) * 1000) / 1000;
+        st.curve.push([st.Vb, pH(st.Vb)]);
+        st.drops.push({ y: 0, v: 0 });
+    }
+
+    // cores dos indicadores
+    const mix = (a, b, t) => a.map((x, i) => Math.round(x + (b[i] - x) * Math.max(0, Math.min(1, t))));
+    function indColor(p) {
+        if (st.ind === 'fenol') { const c = mix([240, 244, 250], [255, 61, 154], (p - 8.2) / 1.8); return [c, 0.35 + 0.5 * Math.max(0, Math.min(1, (p - 8.2) / 1.8))]; }
+        if (st.ind === 'metil') return [mix([230, 59, 46], [242, 193, 46], (p - 3.1) / 1.3), 0.8];
+        const t = (p - 6) / 1.6;
+        return [t < 0.5 ? mix([242, 209, 46], [63, 176, 106], t * 2) : mix([63, 176, 106], [61, 111, 240], (t - 0.5) * 2), 0.8];
+    }
+
+    function draw() {
+        ctx.fillStyle = '#fffaf0'; ctx.fillRect(0, 0, W, H);
+        const p = pH(st.Vb);
+        const lw = Math.min(W * 0.36, 300);
+        // ---------- bancada
+        const bx = lw * 0.5, topY = 16;
+        // suporte
+        K.rr(ctx, bx - lw * 0.42, H - 26, lw * 0.84, 14, 5); K.fs(ctx, '#7a7f8c');
+        K.rr(ctx, bx - lw * 0.38, topY, 9, H - 40, 4); K.fs(ctx, '#9aa0ad');
+        K.rr(ctx, bx - lw * 0.38, topY + 30, lw * 0.36, 9, 4); K.fs(ctx, '#9aa0ad');
+        // bureta
+        const buW = 26, buTop = topY + 8, buH = H * 0.5;
+        K.rr(ctx, bx - buW / 2, buTop, buW, buH, 6); K.fs(ctx, 'rgba(220,235,255,.6)');
+        const fill = (50 - st.Vb) / 50;
+        if (fill > 0) { ctx.fillStyle = 'rgba(120,170,255,.55)'; ctx.fillRect(bx - buW / 2 + 3, buTop + 3 + (buH - 6) * (1 - fill), buW - 6, (buH - 6) * fill); }
+        ctx.fillStyle = '#25203d'; ctx.font = '500 10px Fredoka'; ctx.textAlign = 'left';
+        for (let m = 0; m <= 50; m += 5) { const y = buTop + 3 + (buH - 6) * m / 50; ctx.fillRect(bx - buW / 2, y, m % 10 ? 6 : 10, 1.5); if (m % 10 === 0) ctx.fillText(m, bx + buW / 2 + 4, y + 4); }
+        K.line(ctx, 3); K.rr(ctx, bx - buW / 2, buTop, buW, buH, 6); ctx.stroke();
+        // torneira e bico
+        K.rr(ctx, bx - 5, buTop + buH, 10, 18, 3); K.fs(ctx, 'rgba(220,235,255,.9)', 2.5);
+        K.rr(ctx, bx - 16, buTop + buH + 4, 32, 8, 4); K.fs(ctx, st.tap ? '#3fcf8e' : '#ff5a5f', 2.5);
+        ctx.beginPath(); ctx.moveTo(bx - 3, buTop + buH + 18); ctx.lineTo(bx, buTop + buH + 30); ctx.lineTo(bx + 3, buTop + buH + 18); K.fs(ctx, 'rgba(220,235,255,.9)', 2);
+        // béquer
+        const beW = lw * 0.6, beH = H * 0.28, beX = bx - beW / 2, beY = H - 30 - beH - 14;
+        const vol = Va + st.Vb, lvl = beH * (0.35 + 0.5 * vol / 75);
+        const [col, alpha] = indColor(p);
+        ctx.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${alpha})`;
+        ctx.fillRect(beX + 3, beY + beH - lvl, beW - 6, lvl - 3);
+        // agitador magnético
+        K.rr(ctx, beX - 8, beY + beH, beW + 16, 14, 5); K.fs(ctx, '#3a3a48');
+        const sp = performance.now() / 120;
+        ctx.save(); ctx.translate(bx, beY + beH - 8); ctx.scale(Math.cos(sp), 1); K.rr(ctx, -14, -3, 28, 6, 3); K.fs(ctx, '#ffffff', 2); ctx.restore();
+        K.line(ctx, 3); ctx.beginPath(); ctx.moveTo(beX - 6, beY); ctx.lineTo(beX, beY + 6); ctx.lineTo(beX, beY + beH); ctx.lineTo(beX + beW, beY + beH); ctx.lineTo(beX + beW, beY + 6); ctx.lineTo(beX + beW + 6, beY); ctx.stroke();
+        // gotas caindo
+        const dropTop = buTop + buH + 32, surf = beY + beH - lvl;
+        st.drops.forEach(d => { if (d.y < surf - dropTop) { ctx.beginPath(); ctx.ellipse(bx, dropTop + d.y, 4, 6, 0, 0, 7); ctx.fillStyle = 'rgba(120,170,255,.9)'; ctx.fill(); ctx.strokeStyle = '#25203d'; ctx.lineWidth = 1.5; ctx.stroke(); } });
+        // medidor de pH
+        const mx = bx + beW / 2 + 2, my = beY - 70;
+        K.rr(ctx, mx - 40, my, 80, 44, 8); K.fs(ctx, '#2d3a8c');
+        K.rr(ctx, mx - 32, my + 7, 64, 30, 5); K.fs(ctx, '#d9f7e5', 2);
+        ctx.fillStyle = '#25203d'; ctx.font = '700 18px Fredoka'; ctx.textAlign = 'center'; ctx.fillText(K.num(p, 2), mx, my + 29);
+        K.line(ctx, 3); ctx.beginPath(); ctx.moveTo(mx, my + 44); ctx.quadraticCurveTo(mx, my + 60, bx + beW * 0.28, beY + 10); ctx.lineTo(bx + beW * 0.28, beY + beH - 20); ctx.stroke();
+        // ---------- gráfico pH × volume
+        const gx = lw + 46, gy = 20, gw = W - gx - 20, gh = H - 64;
+        K.rr(ctx, gx, gy, gw, gh, 10); K.fs(ctx, '#ffffff', 2.5);
+        const X = v => gx + v / 50 * gw, Y = q => gy + gh - q / 14 * gh;
+        // faixa de viragem do indicador
+        const band = { fenol: [8.2, 10], metil: [3.1, 4.4], bromo: [6, 7.6] }[st.ind];
+        ctx.fillStyle = 'rgba(255,210,63,.25)'; ctx.fillRect(gx + 2, Y(band[1]), gw - 4, Y(band[0]) - Y(band[1]));
+        ctx.strokeStyle = 'rgba(37,32,61,.1)'; ctx.lineWidth = 1;
+        ctx.fillStyle = '#5d5874'; ctx.font = '500 11px Fredoka';
+        for (let q = 0; q <= 14; q += 2) { ctx.beginPath(); ctx.moveTo(gx, Y(q)); ctx.lineTo(gx + gw, Y(q)); ctx.stroke(); ctx.textAlign = 'right'; ctx.fillText(q, gx - 6, Y(q) + 4); }
+        for (let v = 0; v <= 50; v += 10) { ctx.textAlign = 'center'; ctx.fillText(v, X(v), gy + gh + 16); }
+        ctx.fillStyle = '#25203d'; ctx.font = '600 13px Fredoka'; ctx.textAlign = 'center';
+        ctx.fillText('Volume de NaOH (mL)', gx + gw / 2, H - 8);
+        ctx.save(); ctx.translate(gx - 28, gy + gh / 2); ctx.rotate(-Math.PI / 2); ctx.fillText('pH', 0, 0); ctx.restore();
+        if (st.shown) {
+            ctx.setLineDash([5, 6]); ctx.strokeStyle = '#8b5cf6'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(X(Veq()), gy); ctx.lineTo(X(Veq()), gy + gh); ctx.stroke(); ctx.setLineDash([]);
+        }
+        ctx.strokeStyle = '#3d6ff0'; ctx.lineWidth = 3; ctx.beginPath();
+        st.curve.forEach(([v, q], i) => i ? ctx.lineTo(X(v), Y(q)) : ctx.moveTo(X(v), Y(q))); ctx.stroke();
+        const lastPt = st.curve[st.curve.length - 1];
+        K.circle(ctx, X(lastPt[0]), Y(lastPt[1]), 6, '#ff5a5f', 2);
+        // leituras
+        document.getElementById('r-ph').textContent = K.num(p, 2);
+        document.getElementById('r-vb').textContent = K.num(st.Vb, 2) + ' mL';
+        document.getElementById('r-ca').textContent = st.shown ? K.num(st.Ca, 3) + ' mol/L' : '? mol/L';
+        document.getElementById('r-eq').textContent = st.shown ? K.num(Veq(), 2) + ' mL' : '?';
+    }
+
+    let last = performance.now(), tapAcc = 0;
+    function loop(now) {
+        const dt = Math.min(0.05, (now - last) / 1000); last = now;
+        if (st.tap) {
+            // torneira aberta: 1 mL/s, mais devagar perto da equivalência para dar tempo de ver
+            const near = !st.hidden && Math.abs(st.Vb - Veq()) < 2;
+            tapAcc += dt * (near ? 0.25 : 1.0);
+            while (tapAcc >= 0.05) { tapAcc -= 0.05; add(0.05); }
+        }
+        st.drops.forEach(d => { d.v += 900 * dt; d.y += d.v * dt; });
+        st.drops = st.drops.filter(d => d.y < H).slice(-12);
+        draw();
+        requestAnimationFrame(loop);
+    }
+    restart();
+    requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

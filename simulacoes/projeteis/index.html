@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lançamento de Projéteis | Prof. Rodnil Lisbôa</title>
+    <meta name="description" content="Simulação de lançamento oblíquo: ajuste ângulo, velocidade, altura e gravidade, compare com e sem resistência do ar e acerte o alvo.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../_comum/sim.css">
+</head>
+<body>
+<header class="top">
+    <a class="back" href="../../simulacoes.html">← Simulações</a>
+    <h1>Lançamento de Projéteis</h1>
+    <span class="tag">Física</span>
+</header>
+
+<div class="wrap">
+    <div class="sim">
+        <div>
+            <div class="box view"><canvas id="cv" aria-label="Canhão e trajetórias"></canvas></div>
+            <div class="readouts">
+                <div class="read"><span>Alcance</span><b id="r-x">–</b></div>
+                <div class="read"><span>Altura máxima</span><b id="r-h">–</b></div>
+                <div class="read"><span>Tempo de voo</span><b id="r-t">–</b></div>
+                <div class="read"><span>Alvos acertados</span><b id="r-hits">0</b></div>
+            </div>
+        </div>
+        <aside class="box panel">
+            <h2>Controles</h2>
+            <div class="ctl">
+                <label for="ang">Ângulo de lançamento <output for="ang"></output></label>
+                <input type="range" id="ang" min="0" max="90" step="1" value="45">
+            </div>
+            <div class="ctl">
+                <label for="v0">Velocidade inicial <output for="v0"></output></label>
+                <input type="range" id="v0" min="5" max="35" step="0.5" value="18">
+            </div>
+            <div class="ctl">
+                <label for="h0">Altura de lançamento <output for="h0"></output></label>
+                <input type="range" id="h0" min="0" max="20" step="0.5" value="0">
+            </div>
+            <div class="ctl">
+                <label>Gravidade</label>
+                <div class="seg" id="planet">
+                    <button data-v="9.81" aria-pressed="true">Terra</button>
+                    <button data-v="1.62" aria-pressed="false">Lua</button>
+                    <button data-v="3.71" aria-pressed="false">Marte</button>
+                </div>
+            </div>
+            <label class="check"><input type="checkbox" id="air"> Com resistência do ar</label>
+            <div class="btns">
+                <button class="btn primary" id="fire">Lançar!</button>
+                <button class="btn" id="clear">Limpar</button>
+                <button class="btn" id="target">Novo alvo</button>
+            </div>
+        </aside>
+    </div>
+
+    <section class="box learn">
+        <h2>O que observar</h2>
+        <div class="cols">
+            <div>
+                <h3>Dois movimentos ao mesmo tempo</h3>
+                <p>Na horizontal a bola anda com velocidade constante, v<sub>x</sub> = v₀·cos θ. Na vertical ela sobe freando e desce acelerando, porque a gravidade puxa para baixo: v<sub>y</sub> = v₀·sen θ − g·t.</p>
+            </div>
+            <div>
+                <h3>O ângulo de 45°</h3>
+                <p>Lançando do chão e sem ar, o maior alcance acontece em 45°. Ângulos complementares, como 30° e 60°, chegam no mesmo lugar: teste os dois!</p>
+                <div class="formula">A = v₀² · sen(2θ) / g</div>
+            </div>
+            <div>
+                <h3>E o ar?</h3>
+                <p>Com resistência do ar a trajetória deixa de ser uma parábola simétrica: a descida fica mais íngreme e o alcance diminui. O melhor ângulo passa a ser um pouco menor que 45°.</p>
+            </div>
+        </div>
+    </section>
+</div>
+
+<script src="../_comum/sim.js"></script>
+<script>
+{
+    const K = SimKit, cv = document.getElementById('cv');
+    let W, H, ctx;
+    const st = { ang: 45, v0: 18, h0: 0, g: 9.81, air: false, shots: [], ball: null, hits: 0, target: 30, scale: 10, puff: [] };
+    const COLORS = ['#3d6ff0', '#ff5a5f', '#3fcf8e', '#8b5cf6', '#ff9f3d'];
+
+    function resize() { ({ ctx, w: W, h: H } = K.fit(cv, 10 / 16)); }
+    window.addEventListener('resize', resize); resize();
+
+    K.bind('ang', v => v + '°', v => { st.ang = v; });
+    K.bind('v0', v => K.num(v, 1) + ' m/s', v => { st.v0 = v; });
+    K.bind('h0', v => K.num(v, 1) + ' m', v => { st.h0 = v; });
+    K.seg('planet', v => { st.g = parseFloat(v); newTarget(); });
+    document.getElementById('air').onchange = e => { st.air = e.target.checked; };
+
+    // Alcance teórico sem ar, para escolher a escala e o alvo
+    function theory(ang, v0, h0, g) {
+        const a = ang * Math.PI / 180, vx = v0 * Math.cos(a), vy = v0 * Math.sin(a);
+        const t = (vy + Math.sqrt(vy * vy + 2 * g * h0)) / g;
+        return { range: vx * t, top: h0 + vy * vy / (2 * g), t };
+    }
+    // A tela se ajusta ao lançamento atual, ao alvo e aos tiros já feitos
+    function worldWidth() {
+        const th = theory(st.ang, st.v0, st.h0, st.g);
+        let w = Math.max(40, st.target * 1.2, th.range * 1.15);
+        for (const s of st.shots) w = Math.max(w, s.x * 1.1);
+        if (st.ball) w = Math.max(w, st.ball.x * 1.1);
+        return w;
+    }
+    function worldHeight() {
+        const th = theory(st.ang, st.v0, st.h0, st.g);
+        let h = Math.max(10, th.top * 1.2, st.h0 + 6);
+        for (const s of st.shots) h = Math.max(h, s.top * 1.15);
+        if (st.ball) h = Math.max(h, st.ball.top * 1.15);
+        return h;
+    }
+    function newTarget() {
+        const max = theory(45, 30, 0, st.g).range;
+        st.target = Math.round((0.2 + Math.random() * 0.55) * max);
+    }
+    newTarget();
+
+    function fire() {
+        const a = st.ang * Math.PI / 180;
+        st.ball = { x: 0, y: st.h0, vx: st.v0 * Math.cos(a), vy: st.v0 * Math.sin(a), t: 0, top: st.h0, pts: [[0, st.h0]], color: COLORS[st.shots.length % COLORS.length], air: st.air };
+        for (let i = 0; i < 10; i++) st.puff.push({ x: 0, y: st.h0, vx: Math.cos(a) * 3 + (Math.random() - .5) * 3, vy: Math.sin(a) * 3 + (Math.random() - .5) * 3, life: .6 });
+    }
+    document.getElementById('fire').onclick = fire;
+    document.getElementById('clear').onclick = () => { st.shots = []; st.ball = null; };
+    document.getElementById('target').onclick = newTarget;
+    window.addEventListener('keydown', e => { if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); fire(); } });
+
+    function stepBall(b, dt) {
+        let ax = 0, ay = -st.g;
+        if (b.air) { const k = 0.045, v = Math.hypot(b.vx, b.vy); ax = -k * v * b.vx; ay -= k * v * b.vy; }
+        b.vx += ax * dt; b.vy += ay * dt;
+        b.x += b.vx * dt; b.y += b.vy * dt; b.t += dt;
+        if (b.y > b.top) b.top = b.y;
+        if (b.y <= 0) {
+            // ponto exato de chegada ao chão
+            const p = b.pts[b.pts.length - 1], f = p[1] / (p[1] - b.y);
+            b.x = p[0] + (b.x - p[0]) * f; b.y = 0;
+            b.done = true;
+        }
+        b.pts.push([b.x, b.y]);
+    }
+
+    function draw() {
+        const ww = worldWidth();
+        const left = 70, ground = H - 46;
+        const scale = Math.min((W - left - 30) / ww, (ground - 50) / worldHeight());
+        const X = x => left + x * scale, Y = y => ground - y * scale;
+        // céu e chão
+        const sky = ctx.createLinearGradient(0, 0, 0, ground);
+        const skyc = st.g > 9 ? ['#a7dcff', '#e9f6ff'] : st.g > 3 ? ['#e8a77a', '#f8dcc4'] : ['#2a2350', '#55507a'];
+        sky.addColorStop(0, skyc[0]); sky.addColorStop(1, skyc[1]);
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = st.g > 9 ? '#7cc76a' : st.g > 3 ? '#c46a3a' : '#bfbcc9';
+        ctx.fillRect(0, ground, W, H - ground);
+        K.line(ctx, 3); ctx.beginPath(); ctx.moveTo(0, ground); ctx.lineTo(W, ground); ctx.stroke();
+        // marcas de distância
+        const vis = (W - left - 20) / scale;
+        const stepM = vis > 800 ? 200 : vis > 400 ? 100 : vis > 150 ? 50 : vis > 70 ? 10 : 5;
+        ctx.fillStyle = '#25203d'; ctx.font = '600 13px Fredoka'; ctx.textAlign = 'center';
+        for (let m = 0; m <= vis; m += stepM) { ctx.fillRect(X(m) - 1, ground, 2, 8); ctx.fillText(m + ' m', X(m), ground + 26); }
+        // torre se a altura > 0
+        if (st.h0 > 0) { K.rr(ctx, X(0) - 26, Y(st.h0), 52, st.h0 * scale, 4); K.fs(ctx, '#c9a27a'); }
+        // alvo
+        const tx = X(st.target);
+        K.rr(ctx, tx - 3, ground - 70, 6, 70, 3); K.fs(ctx, '#ffffff', 2.5);
+        ctx.beginPath(); ctx.moveTo(tx + 3, ground - 70); ctx.lineTo(tx + 38, ground - 60); ctx.lineTo(tx + 3, ground - 48); ctx.closePath(); K.fs(ctx, '#ff5a5f', 2.5);
+        ctx.beginPath(); ctx.ellipse(tx, ground + 1, 26, 7, 0, 0, 7); K.fs(ctx, '#ffd23f', 2.5);
+        ctx.fillStyle = '#25203d'; ctx.fillText('alvo: ' + st.target + ' m', tx, ground - 78);
+        // trajetórias anteriores
+        const drawPath = (b, alpha) => {
+            ctx.globalAlpha = alpha; ctx.strokeStyle = b.color; ctx.lineWidth = 3.5; ctx.setLineDash(b.air ? [8, 6] : []);
+            ctx.beginPath(); b.pts.forEach(([x, y], i) => i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))); ctx.stroke();
+            ctx.setLineDash([]); ctx.globalAlpha = 1;
+        };
+        st.shots.forEach(b => drawPath(b, .55));
+        if (st.ball) drawPath(st.ball, 1);
+        // canhão
+        const a = st.ang * Math.PI / 180;
+        ctx.save(); ctx.translate(X(0), Y(st.h0) - 14); ctx.rotate(-a);
+        K.rr(ctx, -6, -11, 62, 22, 9); K.fs(ctx, '#3a3a48');
+        ctx.restore();
+        K.circle(ctx, X(0), Y(st.h0) - 12, 18, '#5a5f6b');
+        K.circle(ctx, X(0), Y(st.h0) - 12, 6, '#ffd23f', 2);
+        // bola
+        if (st.ball) {
+            const b = st.ball;
+            K.circle(ctx, X(b.x), Y(b.y) - 6, 9, '#25203d', 2);
+            // vetor velocidade
+            if (!b.done) {
+                ctx.strokeStyle = '#ff9f3d'; ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.moveTo(X(b.x), Y(b.y) - 6); ctx.lineTo(X(b.x) + b.vx * 2.4, Y(b.y) - 6 - b.vy * 2.4); ctx.stroke();
+            }
+        }
+        // fumaça
+        st.puff.forEach(p => { ctx.globalAlpha = Math.max(0, p.life); K.circle(ctx, X(p.x), Y(p.y) - 14, 8 * (1.6 - p.life), '#ffffff', 1.5); });
+        ctx.globalAlpha = 1;
+        // mensagem
+        if (st.msg && st.msgT > 0) {
+            ctx.font = '700 30px Fredoka'; ctx.textAlign = 'center'; ctx.lineWidth = 6; ctx.strokeStyle = '#25203d';
+            ctx.strokeText(st.msg, W / 2, 60); ctx.fillStyle = st.msgColor; ctx.fillText(st.msg, W / 2, 60);
+        }
+        st.scale = scale;
+    }
+
+    function show(b) {
+        document.getElementById('r-x').textContent = K.num(b.x, 1) + ' m';
+        document.getElementById('r-h').textContent = K.num(b.top, 1) + ' m';
+        document.getElementById('r-t').textContent = K.num(b.t, 2) + ' s';
+    }
+
+    let last = performance.now();
+    function loop(now) {
+        const dt = Math.min(0.05, (now - last) / 1000); last = now;
+        const b = st.ball;
+        if (b && !b.done) {
+            // acelera a animação quando o mundo é grande (Lua)
+            const speed = Math.max(1, Math.sqrt(9.81 / st.g));
+            const n = 10;
+            for (let i = 0; i < n && !b.done; i++) stepBall(b, dt * speed / n);
+            show(b);
+            if (b.done) {
+                const miss = b.x - st.target;
+                const tol = Math.max(1.5, st.target * 0.04);
+                if (Math.abs(miss) <= tol) { st.hits++; st.msg = 'Acertou o alvo!'; st.msgColor = '#ffd23f'; document.getElementById('r-hits').textContent = st.hits; setTimeout(newTarget, 1200); }
+                else { st.msg = miss > 0 ? 'Passou ' + K.num(miss, 1) + ' m' : 'Faltou ' + K.num(-miss, 1) + ' m'; st.msgColor = '#ffffff'; }
+                st.msgT = 2.2;
+                st.shots.push(b); if (st.shots.length > 5) st.shots.shift();
+            }
+        }
+        st.puff.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; });
+        st.puff = st.puff.filter(p => p.life > 0);
+        if (st.msgT > 0) st.msgT -= dt;
+        draw();
+        requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

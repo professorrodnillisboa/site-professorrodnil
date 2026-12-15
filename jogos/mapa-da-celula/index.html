@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Mapa da Célula | Prof. Rodnil Lisbôa</title>
+    <meta name="description" content="Jogo de biologia: encontre as organelas na célula animal e na célula vegetal. Mitocôndria, cloroplasto, complexo golgiense, lisossomo e mais.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../_comum/jogo.css">
+    <style>
+        .q { background: #fff; border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 4px 0 var(--ink); padding: 10px 16px; width: 100%; max-width: 760px; text-align: center; font-size: clamp(17px, 2.6vw, 21px); font-weight: 600; min-height: 64px; display: flex; align-items: center; justify-content: center; flex-direction: column; }
+        .q small { font-size: 15px; max-width: 62ch; line-height: 1.35; margin-top: 2px; font-weight: 500; color: var(--muted); }
+        .timer { width: 100%; max-width: 760px; height: 10px; border: 2.5px solid var(--ink); border-radius: 99px; background: #fff; overflow: hidden; }
+        .timer div { height: 100%; background: var(--blue); width: 100%; }
+        .board { width: 100%; max-width: 760px; }
+        .tools { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    </style>
+</head>
+<body>
+<header class="bar">
+    <a href="../../jogos.html">← Jogos</a>
+    <h1>Mapa da Célula</h1>
+    <div class="hud"><span id="h-q">–</span><span id="h-score">0 pts</span></div>
+    <button class="icon" id="b-mute" aria-label="Som">🔊</button>
+</header>
+
+<main class="stage">
+    <div class="q" id="q">Toque numa parte da célula</div>
+    <div class="timer" id="timer"><div id="t-bar"></div></div>
+    <div class="box board"><canvas class="game" id="cv" aria-label="Desenho de uma célula com organelas"></canvas></div>
+    <div class="tools" id="tools">
+        <button class="btn" id="b-animal" aria-pressed="true">Célula animal</button>
+        <button class="btn" id="b-plant" aria-pressed="false">Célula vegetal</button>
+        <button class="btn primary" id="b-chal">Começar desafio</button>
+    </div>
+</main>
+
+<section class="screen on" id="s-title">
+    <div class="card">
+        <h2>Mapa da Célula</h2>
+        <p>Uma célula é como uma cidade: cada organela tem um trabalho. Você conhece o mapa?</p>
+        <p><b>Explorar</b>: toque nas partes da célula animal e da vegetal para descobrir o nome e a função de cada uma.</p>
+        <p><b>Desafio</b>: 12 perguntas com tempo. Às vezes pedimos o nome, às vezes a função.</p>
+        <p id="best"></p>
+        <div class="row">
+            <button class="btn" id="b-explore">Explorar</button>
+            <button class="btn primary" id="b-start">Desafio</button>
+        </div>
+    </div>
+</section>
+<section class="screen" id="s-end">
+    <div class="card">
+        <h2 id="e-title">Fim do desafio</h2>
+        <p class="big" id="e-score">0</p>
+        <p id="e-text"></p>
+        <div class="row">
+            <button class="btn" id="b-exp2">Explorar a célula</button>
+            <button class="btn primary" id="b-again">Jogar de novo</button>
+        </div>
+    </div>
+</section>
+
+<script src="../_comum/jogo.js"></script>
+<script>
+{
+    const J = Jogo, cv = J.$('cv');
+    const LW = 700, LH = 600;
+    let ctx;
+    function resize() { ({ ctx } = J.fit(cv, LW, LH)); }
+    window.addEventListener('resize', resize); resize();
+    const pick = document.createElement('canvas'); pick.width = LW; pick.height = LH;
+    const pctx = pick.getContext('2d', { willReadFrequently: true });
+
+    const ORG = {
+        membrana: { n: 'Membrana plasmática', f: 'Envolve a célula e controla o que entra e o que sai dela.', q: 'Qual estrutura controla a entrada e a saída de substâncias da célula?' },
+        citoplasma: { n: 'Citoplasma', f: 'Região entre a membrana e o núcleo, preenchida por um líquido gelatinoso, o citosol, onde ficam as organelas.', q: 'Em que região, preenchida pelo citosol, ficam mergulhadas as organelas?' },
+        nucleo: { n: 'Núcleo', f: 'Guarda a maior parte do DNA e controla as atividades da célula.', q: 'Onde fica guardada a maior parte do DNA da célula?' },
+        nucleolo: { n: 'Nucléolo', f: 'Região dentro do núcleo onde são produzidas as partes que formam os ribossomos.', q: 'Onde são produzidas as partes que formam os ribossomos?' },
+        mito: { n: 'Mitocôndria', f: 'Faz a respiração celular: libera a energia da glicose e a guarda na forma de ATP.', q: 'Onde acontece a respiração celular, que produz ATP?' },
+        rer: { n: 'Retículo endoplasmático rugoso', f: 'Rede de membranas coberta de ribossomos; produz e transporta proteínas.', q: 'Qual organela tem ribossomos grudados e produz proteínas para exportar?' },
+        rel: { n: 'Retículo endoplasmático liso', f: 'Rede de tubos sem ribossomos; produz lipídios e ajuda a desintoxicar a célula.', q: 'Qual organela produz lipídios e ajuda a eliminar substâncias tóxicas?' },
+        golgi: { n: 'Complexo golgiense', f: 'Pilha de bolsas achatadas que modifica, empacota e envia as substâncias produzidas no retículo.', q: 'Qual organela empacota substâncias em vesículas e as distribui?' },
+        liso: { n: 'Lisossomo', f: 'Bolsinha cheia de enzimas que digere partículas englobadas e organelas velhas.', q: 'Qual organela faz a digestão dentro da célula?' },
+        centri: { n: 'Centríolos', f: 'Par de cilindros de microtúbulos que ajuda a organizar a divisão da célula animal.', q: 'Que estrutura ajuda a organizar a divisão celular na célula animal?' },
+        ribo: { n: 'Ribossomos', f: 'Grânulos minúsculos que leem o RNA mensageiro e montam as proteínas. Podem estar soltos ou presos ao retículo rugoso.', q: 'Que grânulos montam as proteínas lendo o RNA mensageiro?' },
+        parede: { n: 'Parede celular', f: 'Camada rígida de celulose por fora da membrana; protege e dá forma à célula vegetal.', q: 'Que camada rígida, feita de celulose, envolve a célula vegetal?' },
+        vac: { n: 'Vacúolo', f: 'Grande bolsa que armazena água e substâncias; quando cheio, mantém a célula vegetal firme.', q: 'Que bolsa grande armazena água e deixa a célula vegetal firme?' },
+        cloro: { n: 'Cloroplasto', f: 'Contém clorofila e faz a fotossíntese, usando a luz para produzir glicose.', q: 'Onde acontece a fotossíntese?' }
+    };
+    const IN = {
+        animal: ['membrana', 'citoplasma', 'nucleo', 'nucleolo', 'mito', 'rer', 'rel', 'golgi', 'liso', 'centri', 'ribo'],
+        plant: ['parede', 'membrana', 'citoplasma', 'vac', 'cloro', 'nucleo', 'nucleolo', 'mito', 'rer', 'golgi', 'ribo']
+    };
+    const IDS = Object.keys(ORG), idColor = k => `rgb(${(IDS.indexOf(k) + 1) * 15},0,0)`;
+
+    const st = { cell: 'animal', mode: 'explore', sel: null, quiz: [], qi: 0, score: 0, right: 0, t: 0, lock: false, flash: null };
+
+    // ---------- desenho das células (modo normal e modo de seleção)
+    // p = true desenha no canvas de seleção, com cores-código e traços mais grossos
+    function shape(c, p, id, fill, drawPath, w = 3, extra = 0) {
+        drawPath();
+        if (p) { c.fillStyle = idColor(id); c.fill(); c.strokeStyle = idColor(id); c.lineWidth = w + 10 + extra; c.stroke(); }
+        else {
+            const hi = st.sel === id || (st.flash && st.flash.id === id);
+            c.fillStyle = fill; c.fill(); c.strokeStyle = '#25203d'; c.lineWidth = w; c.lineJoin = 'round'; c.stroke();
+            if (hi) { c.save(); c.strokeStyle = st.flash && st.flash.ok === false && st.flash.id === id ? '#ff5a5f' : '#3d6ff0'; c.lineWidth = w + 5; c.globalAlpha = 0.85; c.stroke(); c.restore(); }
+        }
+    }
+    function mito(c, p, x, y, a, s = 1) {
+        c.save(); c.translate(x, y); c.rotate(a); c.scale(s, s);
+        shape(c, p, 'mito', '#ff9f3d', () => { c.beginPath(); c.ellipse(0, 0, 42, 20, 0, 0, 7); });
+        if (!p) { c.beginPath(); c.moveTo(-34, 0); for (let i = 0; i < 7; i++) c.lineTo(-28 + i * 10, i % 2 ? -12 : 12); c.lineTo(34, 0); c.strokeStyle = '#25203d'; c.lineWidth = 2; c.stroke(); }
+        c.restore();
+    }
+    function ribo(c, p, x, y) {
+        if (p) { c.beginPath(); c.arc(x, y, 10, 0, 7); c.fillStyle = idColor('ribo'); c.fill(); return; }
+        const hi = st.sel === 'ribo' || (st.flash && st.flash.id === 'ribo');
+        c.beginPath(); c.arc(x, y, hi ? 6 : 4, 0, 7); c.fillStyle = hi ? '#3d6ff0' : '#25203d'; c.fill();
+    }
+    function nucleus(c, p, x, y, r) {
+        shape(c, p, 'nucleo', '#c7b7ff', () => { c.beginPath(); c.arc(x, y, r, 0, 7); }, 4);
+        if (!p) { c.fillStyle = 'rgba(37,32,61,.18)'; for (let i = 0; i < 16; i++) { const a = i * 2.4, d = r * 0.35 + (i * 13) % (r * 0.5); c.beginPath(); c.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, 3, 0, 7); c.fill(); } }
+        shape(c, p, 'nucleolo', '#8b5cf6', () => { c.beginPath(); c.arc(x - r * 0.18, y - r * 0.15, r * 0.3, 0, 7); }, 3);
+    }
+    function golgi(c, p, x, y, s = 1) {
+        c.save(); c.translate(x, y); c.scale(s, s);
+        for (let i = 0; i < 4; i++) shape(c, p, 'golgi', '#ffd23f', () => { c.beginPath(); c.ellipse(0, i * 15 - 22, 58 - i * 6, 7, 0, Math.PI, 0); c.ellipse(0, i * 15 - 22, 58 - i * 6, 13, 0, 0, Math.PI, true); c.closePath(); }, 2.5);
+        [[66, -30], [70, 8], [-66, 6]].forEach(([vx, vy]) => shape(c, p, 'golgi', '#ffd23f', () => { c.beginPath(); c.arc(vx, vy, 8, 0, 7); }, 2.5));
+        c.restore();
+    }
+    function rer(c, p, cx, cy, r0, a0, a1) {
+        for (let k = 0; k < 3; k++) {
+            const r = r0 + k * 24;
+            shape(c, p, 'rer', '#8fd0ff', () => { c.beginPath(); c.arc(cx, cy, r + 7, a0, a1); c.arc(cx, cy, r - 3, a1, a0, true); c.closePath(); }, 2.5);
+        }
+        for (let k = 0; k < 3; k++) { const r = r0 + k * 24 + 11; for (let a = a0 + 0.06; a < a1; a += 0.14) ribo(c, p, cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
+    }
+    function drawAnimal(c, p) {
+        const cx = 350, cy = 300;
+        // membrana + citoplasma
+        const outline = () => { c.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * Math.PI * 2, r = 1 + 0.03 * Math.sin(a * 5) + 0.02 * Math.cos(a * 3); const x = cx + Math.cos(a) * 310 * r, y = cy + Math.sin(a) * 262 * r; i ? c.lineTo(x, y) : c.moveTo(x, y); } c.closePath(); };
+        if (p) { outline(); c.strokeStyle = idColor('membrana'); c.lineWidth = 26; c.stroke(); outline(); c.fillStyle = idColor('citoplasma'); c.fill(); }
+        else { outline(); c.fillStyle = '#ffe9d6'; c.fill(); const hiM = st.sel === 'membrana' || (st.flash && st.flash.id === 'membrana'); c.strokeStyle = hiM ? '#3d6ff0' : '#25203d'; c.lineWidth = hiM ? 10 : 6; c.stroke();
+            if (st.sel === 'citoplasma' || (st.flash && st.flash.id === 'citoplasma')) { outline(); c.fillStyle = 'rgba(61,111,240,.15)'; c.fill(); } }
+        rer(c, p, 300, 285, 112, -1.2, 1.0);
+        nucleus(c, p, 300, 285, 88);
+        // REL: tubos
+        const relPath = () => { c.beginPath(); c.moveTo(130, 420); c.bezierCurveTo(160, 380, 190, 460, 220, 420); c.bezierCurveTo(250, 380, 260, 470, 290, 440); };
+        for (let k = 0; k < 3; k++) { c.save(); c.translate(-10 + k * 6, k * 22); if (p) { relPath(); c.strokeStyle = idColor('rel'); c.lineWidth = 26; c.stroke(); } else { relPath(); c.strokeStyle = '#25203d'; c.lineWidth = 15; c.lineCap = 'round'; c.stroke(); relPath(); c.strokeStyle = (st.sel === 'rel' || (st.flash && st.flash.id === 'rel')) ? '#3d6ff0' : '#bde6b0'; c.lineWidth = 9; c.stroke(); } c.restore(); }
+        golgi(c, p, 500, 440);
+        mito(c, p, 170, 190, -0.5); mito(c, p, 540, 210, 0.4); mito(c, p, 380, 520, 0.1, 0.9); mito(c, p, 140, 310, 1.3, 0.85);
+        [[590, 340], [250, 520], [470, 120]].forEach(([x, y]) => shape(c, p, 'liso', '#ff8fa3', () => { c.beginPath(); c.arc(x, y, 19, 0, 7); }, 3));
+        if (!p) [[590, 340], [250, 520], [470, 120]].forEach(([x, y]) => { c.fillStyle = 'rgba(37,32,61,.35)'; [[-6, -4], [5, 3], [-2, 7], [6, -7]].forEach(([dx, dy]) => { c.beginPath(); c.arc(x + dx, y + dy, 2.2, 0, 7); c.fill(); }); });
+        // centríolos
+        c.save(); c.translate(560, 120);
+        shape(c, p, 'centri', '#9ee6c1', () => { c.beginPath(); c.roundRect(-34, -10, 40, 20, 5); }, 2.5);
+        shape(c, p, 'centri', '#9ee6c1', () => { c.beginPath(); c.roundRect(8, -26, 20, 40, 5); }, 2.5);
+        c.restore();
+        [[440, 330], [455, 250], [610, 260], [200, 250], [420, 400], [330, 440], [100, 380], [520, 520], [470, 160], [560, 450]].forEach(([x, y]) => ribo(c, p, x, y));
+    }
+    function drawPlant(c, p) {
+        const X = 40, Y = 30, W = 620, H = 540;
+        if (p) { c.beginPath(); c.roundRect(X, Y, W, H, 34); c.fillStyle = idColor('parede'); c.fill(); }
+        else { c.beginPath(); c.roundRect(X, Y, W, H, 34); c.fillStyle = (st.sel === 'parede' || (st.flash && st.flash.id === 'parede')) ? '#3d6ff0' : '#7cc36a'; c.fill(); c.strokeStyle = '#25203d'; c.lineWidth = 5; c.stroke(); }
+        const memb = () => { c.beginPath(); c.roundRect(X + 22, Y + 22, W - 44, H - 44, 22); };
+        if (p) { memb(); c.fillStyle = idColor('membrana'); c.fill(); c.beginPath(); c.roundRect(X + 36, Y + 36, W - 72, H - 72, 18); c.fillStyle = idColor('citoplasma'); c.fill(); }
+        else { memb(); c.fillStyle = (st.sel === 'citoplasma' || (st.flash && st.flash.id === 'citoplasma')) ? '#dbe6ff' : '#eef9d8'; c.fill(); const hiM = st.sel === 'membrana' || (st.flash && st.flash.id === 'membrana'); c.strokeStyle = hiM ? '#3d6ff0' : '#25203d'; c.lineWidth = hiM ? 9 : 4; c.stroke(); }
+        shape(c, p, 'vac', '#bfe3ff', () => { c.beginPath(); c.moveTo(250, 170); c.bezierCurveTo(330, 130, 520, 140, 560, 220); c.bezierCurveTo(600, 300, 580, 430, 500, 460); c.bezierCurveTo(400, 500, 260, 470, 230, 380); c.bezierCurveTo(200, 300, 200, 200, 250, 170); c.closePath(); }, 4);
+        rer(c, p, 165, 165, 78, 0.2, 1.7);
+        nucleus(c, p, 165, 165, 62);
+        golgi(c, p, 140, 470, 0.8);
+        mito(c, p, 330, 90, 0.1, 0.8); mito(c, p, 610, 420, 1.4, 0.75);
+        [[470, 90, 0.05], [600, 180, 1.5], [110, 330, 1.6], [300, 530, 0.1], [460, 525, -0.1], [250, 300, 1.2]].forEach(([x, y, a]) => {
+            c.save(); c.translate(x, y); c.rotate(a);
+            shape(c, p, 'cloro', '#3fcf8e', () => { c.beginPath(); c.ellipse(0, 0, 40, 20, 0, 0, 7); }, 3);
+            if (!p) { c.fillStyle = '#1f8f5c'; for (let i = -2; i <= 2; i++) { c.beginPath(); c.roundRect(i * 13 - 4, -9, 8, 18, 3); c.fill(); } }
+            c.restore();
+        });
+        [[80, 250], [560, 100], [240, 540], [390, 520], [600, 300], [90, 410]].forEach(([x, y]) => ribo(c, p, x, y));
+    }
+    function render() {
+        ctx.fillStyle = '#fffaf0'; ctx.fillRect(0, 0, LW, LH);
+        (st.cell === 'animal' ? drawAnimal : drawPlant)(ctx, false);
+        if (st.flash && st.mode === 'quiz') {
+            J.rr(ctx, 14, LH - 64, LW - 28, 50, 16); J.fs(ctx, st.flash.ok ? '#d9f7e5' : '#ffe0e2', 3);
+            J.text(ctx, (st.flash.ok ? 'Isso! ' : 'Era aqui: ') + ORG[st.flash.id].n, LW / 2, LH - 39, 20, '#25203d', 'center', 700);
+        }
+    }
+    function wrap(text, x, y, maxW, lh) {
+        ctx.font = '500 17px Fredoka'; ctx.fillStyle = '#25203d'; ctx.textAlign = 'left';
+        let line = ''; for (const w of text.split(' ')) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW) { ctx.fillText(line, x, y); line = w; y += lh; } else line = t; } ctx.fillText(line, x, y);
+    }
+    function pickAt(p) {
+        pctx.setTransform(1, 0, 0, 1, 0, 0); pctx.clearRect(0, 0, LW, LH);
+        (st.cell === 'animal' ? drawAnimal : drawPlant)(pctx, true);
+        const d = pctx.getImageData(Math.round(p.x), Math.round(p.y), 1, 1).data;
+        const k = Math.round(d[0] / 15);
+        if (d[3] < 200 || Math.abs(d[0] - k * 15) > 3) return null;
+        const id = IDS[k - 1];
+        return id && IN[st.cell].includes(id) ? id : null;
+    }
+
+    // ---------- modos
+    function setCell(c) { st.cell = c; J.$('b-animal').setAttribute('aria-pressed', c === 'animal'); J.$('b-plant').setAttribute('aria-pressed', c === 'plant'); st.sel = null; }
+    J.$('b-animal').onclick = () => { if (st.mode === 'explore') setCell('animal'); };
+    J.$('b-plant').onclick = () => { if (st.mode === 'explore') setCell('plant'); };
+    function explore() {
+        st.mode = 'explore'; st.sel = null; st.flash = null; J.hideAll();
+        J.$('q').innerHTML = 'Toque numa parte da célula<small>para ver o nome e a função</small>';
+        J.$('timer').style.visibility = 'hidden'; J.$('tools').style.display = ''; J.$('h-q').textContent = 'Explorar';
+    }
+    function challenge() {
+        const qs = [];
+        const pool = [...IN.animal.map(id => ['animal', id]), ...IN.plant.filter(id => !IN.animal.includes(id) || Math.random() < .3).map(id => ['plant', id])].sort(() => Math.random() - .5);
+        const usedIds = new Set();
+        for (const [cell, id] of pool) { if (qs.length >= 12) break; if (usedIds.has(id) && Math.random() < .7) continue; usedIds.add(id); qs.push({ cell, id, kind: Math.random() < .5 ? 'n' : 'f' }); }
+        st.quiz = qs; st.qi = -1; st.score = 0; st.right = 0; st.mode = 'quiz';
+        J.$('timer').style.visibility = 'visible'; J.$('tools').style.display = 'none'; J.hideAll();
+        nextQ();
+    }
+    function nextQ() {
+        st.qi++; st.flash = null; st.sel = null; st.lock = false;
+        if (st.qi >= st.quiz.length) return finish();
+        const q = st.quiz[st.qi]; setCell(q.cell); st.t = 0;
+        const cellName = q.cell === 'animal' ? 'célula animal' : 'célula vegetal';
+        J.$('q').innerHTML = (q.kind === 'n' ? `Toque: <b>&nbsp;${ORG[q.id].n.toLowerCase()}</b>` : ORG[q.id].q) + `<small>${cellName}</small>`;
+        J.$('h-q').textContent = `${st.qi + 1}/${st.quiz.length}`; J.$('h-score').textContent = st.score + ' pts';
+    }
+    function answerQ(id) {
+        const q = st.quiz[st.qi]; st.lock = true;
+        const ok = id === q.id;
+        if (ok) { st.right++; st.score += 10 + Math.round(10 * Math.max(0, 1 - st.t / 15)); J.good(); }
+        else J.bad();
+        st.flash = { id: q.id, ok };
+        J.$('h-score').textContent = st.score + ' pts';
+        setTimeout(nextQ, ok ? 1000 : 2200);
+    }
+    function finish() {
+        st.mode = 'end';
+        const best = J.best('celula', st.score);
+        J.$('e-score').textContent = st.score + ' pts';
+        J.$('e-title').textContent = st.right >= 10 ? 'Mapa dominado!' : 'Fim do desafio';
+        J.$('e-text').textContent = `Você acertou ${st.right} de ${st.quiz.length}. Recorde: ${best} pts.`;
+        J.show('s-end');
+    }
+    cv.addEventListener('pointerdown', e => {
+        const p = J.pos(cv, e, LW), id = pickAt(p);
+        if (st.mode === 'explore') {
+            st.sel = id;
+            if (id) { J.beep(600, .05, 'triangle', .06); J.$('q').innerHTML = `${ORG[id].n}<small>${ORG[id].f}</small>`; }
+            else J.$('q').innerHTML = 'Toque numa parte da célula<small>para ver o nome e a função</small>';
+        }
+        else if (st.mode === 'quiz' && !st.lock && id) answerQ(id);
+    });
+    J.$('best').textContent = J.best('celula') ? 'Seu recorde no desafio: ' + J.best('celula') + ' pts' : '';
+    J.$('b-explore').onclick = explore; J.$('b-exp2').onclick = explore;
+    J.$('b-start').onclick = challenge; J.$('b-again').onclick = challenge; J.$('b-chal').onclick = challenge;
+    J.$('b-mute').onclick = () => { J.muted = !J.muted; J.$('b-mute').textContent = J.muted ? '🔇' : '🔊'; };
+    J.$('timer').style.visibility = 'hidden';
+
+    let last = performance.now();
+    function loop(now) {
+        const dt = Math.min(0.05, (now - last) / 1000); last = now;
+        if (st.mode === 'quiz' && !st.lock) {
+            st.t += dt; J.$('t-bar').style.width = Math.max(0, 100 - st.t / 15 * 100) + '%';
+            if (st.t >= 15) answerQ(null);
+        }
+        render();
+        requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+    window.__CEL = { st, pickAt, setCell, challenge, explore, IN, ORG };
+}
+</script>
+</body>
+</html>

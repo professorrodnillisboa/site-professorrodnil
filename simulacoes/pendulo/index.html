@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pêndulo Simples e Energia | Prof. Rodnil Lisbôa</title>
+    <meta name="description" content="Simulação de pêndulo simples: mude comprimento, gravidade, massa e ângulo e veja o período e a conservação da energia.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../_comum/sim.css">
+</head>
+<body>
+<header class="top">
+    <a class="back" href="../../simulacoes.html">← Simulações</a>
+    <h1>Pêndulo Simples e Energia</h1>
+    <span class="tag">Física</span>
+</header>
+
+<div class="wrap">
+    <div class="sim">
+        <div>
+            <div class="box view"><canvas id="cv" aria-label="Pêndulo oscilando"></canvas></div>
+            <div class="readouts">
+                <div class="read"><span>Período medido</span><b id="r-tm">–</b></div>
+                <div class="read"><span>Período pela fórmula</span><b id="r-tf">–</b></div>
+                <div class="read"><span>Ângulo agora</span><b id="r-ang">–</b></div>
+                <div class="read"><span>Velocidade</span><b id="r-v">–</b></div>
+            </div>
+        </div>
+        <aside class="box panel">
+            <h2>Controles</h2>
+            <div class="ctl">
+                <label for="L">Comprimento do fio <output for="L"></output></label>
+                <input type="range" id="L" min="0.2" max="3" step="0.05" value="1.2">
+            </div>
+            <div class="ctl">
+                <label for="ang">Ângulo inicial <output for="ang"></output></label>
+                <input type="range" id="ang" min="5" max="85" step="1" value="30">
+                <small>Você também pode arrastar a bolinha com o dedo ou o mouse.</small>
+            </div>
+            <div class="ctl">
+                <label for="m">Massa <output for="m"></output></label>
+                <input type="range" id="m" min="0.1" max="5" step="0.1" value="1">
+            </div>
+            <div class="ctl">
+                <label for="b">Resistência do ar <output for="b"></output></label>
+                <input type="range" id="b" min="0" max="0.5" step="0.01" value="0">
+            </div>
+            <div class="ctl">
+                <label>Onde está o pêndulo?</label>
+                <div class="seg" id="planet">
+                    <button data-v="9.81" aria-pressed="true">Terra</button>
+                    <button data-v="1.62" aria-pressed="false">Lua</button>
+                    <button data-v="3.71" aria-pressed="false">Marte</button>
+                    <button data-v="24.79" aria-pressed="false">Júpiter</button>
+                </div>
+            </div>
+            <label class="check"><input type="checkbox" id="trail" checked> Mostrar rastro</label>
+            <div class="btns">
+                <button class="btn primary" id="play">Pausar</button>
+                <button class="btn" id="reset">Recomeçar</button>
+            </div>
+        </aside>
+    </div>
+
+    <section class="box learn">
+        <h2>O que observar</h2>
+        <div class="cols">
+            <div>
+                <h3>O período depende do fio e da gravidade</h3>
+                <p>Para ângulos pequenos, o tempo de uma ida e volta completa é</p>
+                <div class="formula">T = 2π √(L / g)</div>
+                <p>Quadruplique o comprimento e o período dobra. Na Lua, com g seis vezes menor, o mesmo pêndulo fica bem mais lento.</p>
+            </div>
+            <div>
+                <h3>A massa não muda o período</h3>
+                <p>Mude a massa e compare os períodos: eles são iguais. Uma bola mais pesada sofre mais força da gravidade, mas também é mais difícil de acelerar, e os dois efeitos se cancelam.</p>
+                <h3>Ângulos grandes</h3>
+                <p>A fórmula vale para ângulos pequenos. Solte de 70° ou 80° e veja o período medido ficar maior que o da fórmula.</p>
+            </div>
+            <div>
+                <h3>Energia que se transforma</h3>
+                <p>No ponto mais alto a energia é quase toda <b>potencial</b> (E<sub>p</sub> = m·g·h). No ponto mais baixo ela vira <b>cinética</b> (E<sub>c</sub> = m·v²/2). Sem resistência do ar, a soma fica constante. Com resistência, parte dela vira calor e a oscilação diminui.</p>
+            </div>
+        </div>
+    </section>
+</div>
+
+<script src="../_comum/sim.js"></script>
+<script>
+{
+    const K = SimKit, cv = document.getElementById('cv');
+    let W, H, ctx;
+    const st = { L: 1.2, m: 1, b: 0, g: 9.81, th: 0.52, w: 0, run: true, t: 0, lastCross: null, periods: [], prevTh: 0, trail: [], dragging: false, th0: 0.52 };
+
+    function resize() { ({ ctx, w: W, h: H } = K.fit(cv, 10 / 16)); }
+    window.addEventListener('resize', resize); resize();
+
+    const fmtM = v => K.num(v, 2) + ' m';
+    K.bind('L', fmtM, v => { st.L = v; restartMeasure(); });
+    K.bind('ang', v => v + '°', v => { st.th0 = v * Math.PI / 180; if (!st.dragging) reset(); });
+    K.bind('m', v => K.num(v, 1) + ' kg', v => { st.m = v; });
+    K.bind('b', v => K.num(v, 2), v => { st.b = v; });
+    K.seg('planet', v => { st.g = parseFloat(v); restartMeasure(); });
+
+    function restartMeasure() { st.periods = []; st.lastCross = null; st.trail = []; }
+    function reset() { st.th = st.th0; st.w = 0; st.t = 0; restartMeasure(); }
+    document.getElementById('reset').onclick = reset;
+    const playBtn = document.getElementById('play');
+    playBtn.onclick = () => { st.run = !st.run; playBtn.textContent = st.run ? 'Pausar' : 'Soltar'; };
+
+    // Equação do pêndulo: θ'' = −(g/L)·sen θ − b·θ'   (integração RK4)
+    const acc = (th, w) => -(st.g / st.L) * Math.sin(th) - st.b * w;
+    function step(dt) {
+        const k1t = st.w, k1w = acc(st.th, st.w);
+        const k2t = st.w + k1w * dt / 2, k2w = acc(st.th + k1t * dt / 2, st.w + k1w * dt / 2);
+        const k3t = st.w + k2w * dt / 2, k3w = acc(st.th + k2t * dt / 2, st.w + k2w * dt / 2);
+        const k4t = st.w + k3w * dt, k4w = acc(st.th + k3t * dt, st.w + k3w * dt);
+        const prev = st.th;
+        st.th += dt / 6 * (k1t + 2 * k2t + 2 * k3t + k4t);
+        st.w += dt / 6 * (k1w + 2 * k2w + 2 * k3w + k4w);
+        st.t += dt;
+        // passa pelo meio indo para a direita: marca um período
+        if (prev < 0 && st.th >= 0) {
+            const tc = st.t - dt * st.th / (st.th - prev);
+            if (st.lastCross != null) { st.periods.push(tc - st.lastCross); if (st.periods.length > 4) st.periods.shift(); }
+            st.lastCross = tc;
+        }
+    }
+
+    // Geometria: ponto de suspensão e escala que cabe o maior fio
+    function geo() {
+        const px = W / 2, py = H * 0.1;
+        const scale = (H * 0.78) / 3.05;
+        return { px, py, scale };
+    }
+    function bobPos() {
+        const { px, py, scale } = geo();
+        return { x: px + Math.sin(st.th) * st.L * scale, y: py + Math.cos(st.th) * st.L * scale, r: 10 + Math.cbrt(st.m) * 10 };
+    }
+
+    // Arrastar a bolinha
+    function pointerAngle(e) {
+        const r = cv.getBoundingClientRect();
+        const x = e.clientX - r.left, y = e.clientY - r.top;
+        const { px, py } = geo();
+        return Math.atan2(x - px, y - py);
+    }
+    cv.addEventListener('pointerdown', e => {
+        const r = cv.getBoundingClientRect(), b = bobPos();
+        if (Math.hypot(e.clientX - r.left - b.x, e.clientY - r.top - b.y) < b.r + 24) {
+            st.dragging = true; cv.setPointerCapture(e.pointerId);
+        }
+    });
+    cv.addEventListener('pointermove', e => {
+        if (!st.dragging) return;
+        let a = pointerAngle(e); a = Math.max(-1.5, Math.min(1.5, a));
+        st.th = a; st.w = 0; restartMeasure();
+        const deg = Math.round(Math.abs(a) * 180 / Math.PI);
+        const angEl = document.getElementById('ang');
+        angEl.value = Math.max(5, Math.min(85, deg)); document.querySelector('output[for=ang]').textContent = angEl.value + '°';
+    });
+    cv.addEventListener('pointerup', () => { st.dragging = false; st.th0 = Math.abs(st.th); st.t = 0; });
+
+    function draw() {
+        const { px, py, scale } = geo();
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = '#fffaf0'; ctx.fillRect(0, 0, W, H);
+        // régua de alturas
+        ctx.strokeStyle = 'rgba(37,32,61,.08)'; ctx.lineWidth = 1;
+        for (let m = 0; m <= 3; m += 0.5) { const y = py + m * scale; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+        // suporte
+        K.rr(ctx, px - 90, py - 18, 180, 18, 6); K.fs(ctx, '#b98a5e');
+        // posição de equilíbrio
+        ctx.setLineDash([6, 8]); ctx.strokeStyle = 'rgba(37,32,61,.35)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py + st.L * scale + 40); ctx.stroke(); ctx.setLineDash([]);
+        // rastro
+        const b = bobPos();
+        if (document.getElementById('trail').checked && st.run) { st.trail.push([b.x, b.y]); if (st.trail.length > 90) st.trail.shift(); }
+        st.trail.forEach(([x, y], i) => { ctx.globalAlpha = i / st.trail.length * 0.5; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fillStyle = '#3d6ff0'; ctx.fill(); });
+        ctx.globalAlpha = 1;
+        // arco do ângulo
+        ctx.strokeStyle = '#ff9f3d'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(px, py, 54, Math.PI / 2, Math.PI / 2 - st.th, st.th > 0); ctx.stroke();
+        ctx.fillStyle = '#c45f00'; ctx.font = '600 15px Fredoka'; ctx.textAlign = 'center';
+        ctx.fillText(Math.round(Math.abs(st.th) * 180 / Math.PI) + '°', px + Math.sin(st.th / 2) * 76, py + Math.cos(st.th / 2) * 76 + 5);
+        // fio e bolinha
+        K.line(ctx, 3); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(b.x, b.y); ctx.stroke();
+        K.circle(ctx, px, py, 6, '#25203d');
+        K.circle(ctx, b.x, b.y, b.r, '#ff5a5f');
+        ctx.beginPath(); ctx.arc(b.x - b.r * .35, b.y - b.r * .35, b.r * .28, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.max(11, b.r * .55)}px Fredoka`; ctx.fillText(K.num(st.m, 1) + ' kg', b.x, b.y + b.r * .2);
+        // barras de energia
+        const h = st.L * (1 - Math.cos(st.th)), v = Math.abs(st.w) * st.L;
+        const Ep = st.m * st.g * h, Ec = 0.5 * st.m * v * v;
+        const Emax = st.m * st.g * st.L * (1 - Math.cos(Math.max(st.th0, 0.05))) || 1;
+        const bars = [['Ep', Ep, '#3d6ff0'], ['Ec', Ec, '#ff5a5f'], ['Total', Ep + Ec, '#3fcf8e']];
+        const bx = 20, bh = H * 0.42, by = H - 34;
+        ctx.textAlign = 'center'; ctx.font = '600 14px Fredoka';
+        bars.forEach(([name, val, col], i) => {
+            const x = bx + i * 46, hh = Math.min(1.05, val / Emax) * bh;
+            K.rr(ctx, x, by - bh, 34, bh, 6); K.fs(ctx, '#ffffff', 2.5);
+            if (hh > 1) { K.rr(ctx, x + 3, by - hh, 28, hh, 4); ctx.fillStyle = col; ctx.fill(); }
+            ctx.fillStyle = '#25203d'; ctx.fillText(name, x + 17, by + 20);
+        });
+        ctx.textAlign = 'left'; ctx.fillStyle = '#5d5874'; ctx.font = '500 13px Fredoka';
+        ctx.fillText('Energia (J): ' + K.num(Ep + Ec, 2), bx, by - bh - 10);
+        // leituras
+        const Tf = 2 * Math.PI * Math.sqrt(st.L / st.g);
+        const Tm = st.periods.length ? st.periods.reduce((a, c) => a + c, 0) / st.periods.length : null;
+        document.getElementById('r-tf').textContent = K.num(Tf, 2) + ' s';
+        document.getElementById('r-tm').textContent = Tm ? K.num(Tm, 2) + ' s' : 'medindo…';
+        document.getElementById('r-ang').textContent = Math.round(st.th * 180 / Math.PI) + '°';
+        document.getElementById('r-v').textContent = K.num(v, 2) + ' m/s';
+    }
+
+    let last = performance.now();
+    function loop(now) {
+        const dt = Math.min(0.05, (now - last) / 1000); last = now;
+        if (st.run && !st.dragging) { const n = 8; for (let i = 0; i < n; i++) step(dt / n); }
+        draw();
+        requestAnimationFrame(loop);
+    }
+    reset();
+    requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
