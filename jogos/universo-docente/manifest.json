@@ -1,11 +1,11 @@
 {
-    "name": "Universo das Funções App",
-    "short_name": "Funções App",
-    "description": "Enfrente o desafio de ser um professor herói! Supere obstáculos e resolva equações para salvar o semestre.",
+    "name": "Universo das Funções",
+    "short_name": "Universo f(x)",
+    "description": "Jogo de plataforma para aprender função afim e quadrática: calcule f(x), encontre x, leia gráficos e convença o Diretor.",
     "start_url": "./index.html",
     "display": "standalone",
-    "background_color": "#0f172a",
-    "theme_color": "#2563eb",
+    "background_color": "#2a2350",
+    "theme_color": "#2a2350",
     "orientation": "landscape",
     "icons": [
         {

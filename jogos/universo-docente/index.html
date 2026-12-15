@@ -2,109 +2,145 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Universo das Funções | Prof. Rodnil Lisbôa</title>
-    <!-- Google Fonts -->
+    <meta name="description" content="Jogo de plataforma para aprender função afim e quadrática: calcule f(x), encontre x, leia gráficos e convença o Diretor.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Outfit:wght@700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
-    <!-- Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#2563eb">
+    <link rel="icon" href="icon-512.png">
+    <meta name="theme-color" content="#2a2350">
 </head>
 <body>
-    <div class="game-wrapper">
-        <!-- Dashboard Header -->
-        <header class="game-header">
-            <a href="../../jogos.html" class="back-link"><i class="fa-solid fa-arrow-left"></i> Sair</a>
-            <div class="score-display">Pontos: <span id="val-score">0</span></div>
-            <div class="lives-display">
-                <i class="fa-solid fa-heart"></i> <span id="val-lives">3</span>
-            </div>
-        </header>
+    <div id="app">
+        <div id="stage">
+            <canvas id="game" aria-label="Universo das Funções"></canvas>
 
-        <!-- Main Game Area -->
-        <main id="game-stage">
-            <div id="game-container">                
-                <canvas id="gameCanvas" width="1200" height="600"></canvas>
-                
-                <!-- Start Screen -->
-                <div id="start-screen" class="modal">
-                    <div class="modal-content glass">
-                        <div class="victory-icon"><i class="fa-solid fa-user-tie"></i></div>
-                        <h1>Universo das Funções</h1>
-                        <p>Ajude o Professor herói a navegar pelo semestre, resolver equações de funções e convencer o Diretor!</p>
-                        <button id="start-btn" class="btn-primary">Começar Aula <i class="fa-solid fa-play"></i></button>
-                        <div class="instructions-mini">
-                            <span><i class="fa-solid fa-arrows-left-right"></i> Mover</span>
-                            <span><i class="fa-solid fa-arrow-up"></i> Pular</span>
-                            <span><i class="fa-solid fa-keyboard"></i> Espaço: Giz</span>
+            <div class="topbtns">
+                <button id="b-pause" class="ibtn" aria-label="Pausar">
+                    <svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg>
+                </button>
+                <button id="b-mute" class="ibtn" aria-label="Desligar som">
+                    <svg viewBox="0 0 24 24" class="on-icon"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+                    <svg viewBox="0 0 24 24" class="off-icon"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+                </button>
+                <a href="../../jogos.html" class="ibtn" aria-label="Sair do jogo">
+                    <svg viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </a>
+            </div>
+
+            <!-- Tela inicial -->
+            <section id="s-title" class="screen">
+                <div class="card">
+                    <p class="kicker">Jogo de Matemática</p>
+                    <h1>Universo das Funções</h1>
+                    <p>Ajude o professor herói a atravessar a escola, convencer os alunos com giz e conhecimento e chegar até a sala do Diretor.</p>
+                    <ul class="how">
+                        <li class="kb"><kbd>←</kbd><kbd>→</kbd> andar &nbsp; <kbd>↑</kbd> pular (aperte de novo no ar para pulo duplo)</li>
+                        <li class="kb"><kbd>Espaço</kbd> jogar giz &nbsp; pule em cima dos alunos para convencê-los</li>
+                        <li class="tc">Setas à esquerda para andar, botão azul para pular (toque de novo no ar para pulo duplo) e GIZ para jogar giz</li>
+                        <li class="tc">Pule em cima dos alunos para convencê-los</li>
+                        <li>Bata a cabeça no bloco <b class="fxchip">f(x)</b> para responder uma pergunta: acertando, você ganha a Aura do Saber e uma vida</li>
+                    </ul>
+                    <ol class="phases">
+                        <li><b>Fase 1</b> Calcular f(x)</li>
+                        <li><b>Fase 2</b> Encontrar x</li>
+                        <li><b>Fase 3</b> Ler o gráfico</li>
+                        <li><b>Chefão</b> O Diretor</li>
+                    </ol>
+                    <button id="b-start" class="go">Começar a aula</button>
+                    <p id="title-best" class="small"></p>
+                </div>
+            </section>
+
+            <!-- Apresentação da fase -->
+            <section id="s-intro" class="screen" hidden>
+                <div class="card">
+                    <p class="kicker" id="intro-topic"></p>
+                    <h2 id="intro-title"></h2>
+                    <div class="tip"><span class="tip-label">Dica do professor</span><p id="intro-tip"></p></div>
+                    <button id="b-play" class="go">Começar a fase</button>
+                </div>
+            </section>
+
+            <!-- Pergunta -->
+            <section id="s-quiz" class="screen" hidden>
+                <div class="card quiz">
+                    <p class="kicker" id="q-kicker"></p>
+                    <div class="q-body">
+                        <canvas id="q-graph" width="320" height="240" hidden></canvas>
+                        <div class="q-main">
+                            <p id="q-prompt"></p>
+                            <div id="q-options"></div>
                         </div>
                     </div>
+                    <p id="q-feedback" hidden></p>
+                    <button id="q-next" class="go" hidden>Continuar</button>
                 </div>
+            </section>
 
-                <!-- Math Modal (Saber do Professor) -->
-                <div id="math-modal" class="modal hidden">
-                    <div class="modal-content glass">
-                        <div class="modal-icon"><i class="fa-solid fa-brain"></i></div>
-                        <h2>Poder das Funções!</h2>
-                        <p>Encontre o valor de X para equilibrar a função!</p>
-                        <div id="math-question" class="equation-box">...</div>
-                        <div class="input-group">
-                            <input type="number" id="math-answer" placeholder="X = ?">
-                            <button id="math-submit" class="btn-primary">Responder</button>
-                        </div>
-                        <p id="math-feedback" class="feedback"></p>
-                    </div>
+            <!-- Fase concluída -->
+            <section id="s-done" class="screen" hidden>
+                <div class="card">
+                    <p class="kicker">Sala concluída</p>
+                    <h2 id="done-title"></h2>
+                    <div class="stats" id="done-stats"></div>
+                    <p class="small">Você ganhou uma vida extra para a próxima sala.</p>
+                    <button id="done-next" class="go">Próxima fase</button>
                 </div>
+            </section>
 
-                <!-- Mobile Controls -->
-                <div id="mobile-controls" class="mobile-only">
-                    <div class="d-pad">
-                        <button id="btn-left" class="control-btn"><i class="fa-solid fa-arrow-left"></i></button>
-                        <button id="btn-right" class="control-btn"><i class="fa-solid fa-arrow-right"></i></button>
-                    </div>
-                    <div class="action-buttons">
-                        <button id="btn-jump" class="control-btn action"><i class="fa-solid fa-arrow-up"></i></button>
-                        <button id="btn-shoot" class="control-btn action fire"><i class="fa-solid fa-pen-nib"></i></button>
-                    </div>
+            <!-- Fim de jogo -->
+            <section id="s-over" class="screen" hidden>
+                <div class="card">
+                    <p class="kicker">Fim da aula</p>
+                    <h2>Acabaram as vidas</h2>
+                    <div class="stats" id="over-stats"></div>
+                    <button id="b-retry" class="go">Tentar esta fase de novo</button>
                 </div>
+            </section>
 
-                <!-- Game Over Screen -->
-                <div id="game-over-screen" class="modal hidden">
-                    <div class="modal-content glass">
-                        <h1>Fim da Aula</h1>
-                        <p>Infelizmente você esgotou suas vidas.</p>
-                        <button id="restart-btn" class="btn-primary">Tentar Novamente <i class="fa-solid fa-rotate-right"></i></button>
-                    </div>
+            <!-- Vitória -->
+            <section id="s-victory" class="screen" hidden>
+                <div class="card">
+                    <p class="kicker">Semestre fechado!</p>
+                    <h2>O Diretor foi convencido!</h2>
+                    <p>Com funções afim e quadrática na ponta do giz, o professor salvou o semestre.</p>
+                    <div class="stats" id="victory-stats"></div>
+                    <button id="b-again" class="go">Jogar de novo</button>
                 </div>
+            </section>
 
-                <!-- Victory Screen -->
-                <div id="victory-screen" class="modal hidden">
-                    <div class="modal-content glass">
-                        <div class="victory-icon"><i class="fa-solid fa-graduation-cap"></i></div>
-                        <h1>VITÓRIA!</h1>
-                        <p>O Diretor foi convencido pelos seus argumentos educativos. Semestre fechado!</p>
-                        <button id="victory-btn" class="btn-primary">Jogar Novamente <i class="fa-solid fa-play"></i></button>
-                    </div>
+            <!-- Pausa -->
+            <section id="s-pause" class="screen" hidden>
+                <div class="card">
+                    <h2>Pausado</h2>
+                    <button id="b-resume" class="go">Continuar</button>
                 </div>
+            </section>
+        </div>
+
+        <!-- Controles de toque -->
+        <div id="touch">
+            <div class="pad">
+                <button id="t-left" aria-label="Esquerda"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+                <button id="t-right" aria-label="Direita"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
             </div>
-        </main>
+            <div class="pad">
+                <button id="t-chalk" aria-label="Jogar giz">GIZ</button>
+                <button id="t-jump" aria-label="Pular"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button>
+            </div>
+        </div>
     </div>
 
-    <!-- Decoration Background -->
-    <div class="bg-deco"></div>
-
+    <script src="questions.js"></script>
+    <script src="levels.js"></script>
     <script src="main.js"></script>
     <script>
         if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js')
-                    .then(reg => console.log('SW Registered'))
-                    .catch(err => console.log('SW Error', err));
-            });
+            window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
         }
     </script>
 </body>
