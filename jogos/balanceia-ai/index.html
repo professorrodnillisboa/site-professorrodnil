@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Balanceia Aí! | Prof. Rodnil Lisbôa</title>
+    <meta name="description" content="Jogo de química: ajuste os coeficientes para balancear as equações químicas. Veja os átomos de cada lado e respeite a conservação da massa.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../_comum/jogo.css">
+    <style>
+        .eq { display: flex; flex-wrap: wrap; align-items: stretch; justify-content: center; gap: 8px; width: 100%; padding: 14px; }
+        .sp { display: flex; flex-direction: column; align-items: center; gap: 6px; background: #fff; border: 3px solid var(--ink); border-radius: 16px; padding: 8px 10px; min-width: 120px; }
+        .sp .f { font-size: clamp(22px, 4vw, 30px); font-weight: 700; line-height: 1.1; }
+        .sp .f .c { color: var(--blue); margin-right: 2px; }
+        .ctr { display: flex; align-items: center; gap: 6px; }
+        .ctr button { width: 42px; height: 42px; border: 2.5px solid var(--ink); border-radius: 12px; background: var(--yellow); font: 700 22px 'Fredoka', sans-serif; box-shadow: 0 3px 0 var(--ink); cursor: pointer; line-height: 1; }
+        .ctr button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+        .ctr b { font-size: 24px; min-width: 22px; text-align: center; }
+        .mols { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; max-width: 170px; min-height: 30px; }
+        .op { align-self: center; font-size: 30px; font-weight: 700; }
+        .count { width: 100%; padding: 12px 14px; }
+        .count h3 { margin: 0 0 6px; font-size: 16px; text-align: center; }
+        .row-el { display: grid; grid-template-columns: 1fr 56px 1fr; align-items: center; gap: 8px; margin: 6px 0; font-weight: 600; }
+        .mb { height: 22px; border: 2.5px solid var(--ink); border-radius: 8px; background: #fff; overflow: hidden; display: flex; }
+        .mb.l { justify-content: flex-end; }
+        .mb i { display: block; height: 100%; transition: width .25s; }
+        .row-el .mid { text-align: center; font-size: 18px; }
+        .row-el .mid small { display: block; font-size: 12px; color: var(--muted); }
+        .ok-mark { color: #1f8f5c; } .no-mark { color: #c43c44; }
+        .lbl { display: flex; justify-content: space-between; font-size: 13.5px; color: var(--muted); font-weight: 600; }
+        .tools { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    </style>
+</head>
+<body>
+<header class="bar">
+    <a href="../../jogos.html">← Jogos</a>
+    <h1>Balanceia Aí!</h1>
+    <div class="hud"><span id="h-n">1/12</span><span id="h-score">0 pts</span></div>
+    <button class="icon" id="b-mute" aria-label="Som">🔊</button>
+</header>
+
+<main class="stage">
+    <div class="box eq" id="eq"></div>
+    <div class="box count">
+        <h3>Átomos de cada lado</h3>
+        <div class="lbl"><span>reagentes</span><span>produtos</span></div>
+        <div id="counts"></div>
+    </div>
+    <div class="tools">
+        <button class="btn" id="b-reset">Voltar tudo para 1</button>
+        <button class="btn" id="b-hint">Dica</button>
+        <button class="btn" id="b-skip">Pular</button>
+    </div>
+</main>
+
+<section class="screen on" id="s-title">
+    <div class="card">
+        <h2>Balanceia Aí!</h2>
+        <p>Numa reação química nenhum átomo some e nenhum aparece do nada: eles só trocam de parceiro. Isso é a <b>conservação da massa</b>, de Lavoisier.</p>
+        <p>Mude os <b>coeficientes</b> (os números na frente das fórmulas) até ter a mesma quantidade de cada átomo dos dois lados. As fórmulas não podem ser alteradas!</p>
+        <p id="best"></p>
+        <div class="row"><button class="btn primary" id="b-start">Começar</button></div>
+    </div>
+</section>
+<section class="screen" id="s-ok">
+    <div class="card">
+        <h2>Balanceada!</h2>
+        <p class="big" id="o-pts">+100</p>
+        <p id="o-eq" style="font-size:20px;font-weight:700"></p>
+        <div class="fact" id="o-fact"></div>
+        <div class="row"><button class="btn primary" id="b-next">Próxima</button></div>
+    </div>
+</section>
+<section class="screen" id="s-end">
+    <div class="card">
+        <h2>Laboratório encerrado!</h2>
+        <p class="big" id="e-score">0</p>
+        <p id="e-text"></p>
+        <div class="row"><button class="btn primary" id="b-again">Jogar de novo</button></div>
+    </div>
+</section>
+
+<script src="../_comum/jogo.js"></script>
+<script>
+{
+    const J = Jogo;
+    const EQS = [
+        { r: ['H2', 'O2'], p: ['H2O'], n: 'Formação da água', fact: 'A reação que move os foguetes a hidrogênio líquido: 2 H₂ + O₂ → 2 H₂O.' },
+        { r: ['Na', 'Cl2'], p: ['NaCl'], n: 'Formação do sal de cozinha', fact: 'Sódio, um metal que reage violentamente com a água, mais cloro, um gás tóxico, formam o sal que vai na comida.' },
+        { r: ['Mg', 'O2'], p: ['MgO'], n: 'Queima do magnésio', fact: 'O magnésio queima com uma luz branca muito forte; era usado nos flashes das câmeras antigas.' },
+        { r: ['N2', 'H2'], p: ['NH3'], n: 'Síntese da amônia', fact: 'O processo Haber-Bosch produz a amônia dos fertilizantes. Estima-se que metade das pessoas do mundo coma alimentos que dependem dele.' },
+        { r: ['CH4', 'O2'], p: ['CO2', 'H2O'], n: 'Combustão do metano', fact: 'A chama azul do fogão a gás natural. Comece pelo carbono, depois o hidrogênio e deixe o oxigênio por último.' },
+        { r: ['H2O2'], p: ['H2O', 'O2'], n: 'Decomposição da água oxigenada', fact: 'As bolhas que aparecem ao passar água oxigenada num machucado são esse O₂, liberado com ajuda de uma enzima do sangue, a catalase.' },
+        { r: ['Fe', 'O2'], p: ['Fe2O3'], n: 'Formação da ferrugem', fact: 'A ferrugem é óxido de ferro. Na prática a água também participa, mas o balanço dos átomos de ferro e oxigênio é este.' },
+        { r: ['Al', 'O2'], p: ['Al2O3'], n: 'Oxidação do alumínio', fact: 'Uma camada fininha de Al₂O₃ protege o alumínio da corrosão; por isso as panelas não enferrujam.' },
+        { r: ['C3H8', 'O2'], p: ['CO2', 'H2O'], n: 'Combustão do propano (gás de cozinha)', fact: 'O gás do botijão é uma mistura de propano e butano. Cada molécula de propano precisa de 5 de O₂ para queimar por completo.' },
+        { r: ['KClO3'], p: ['KCl', 'O2'], n: 'Decomposição do clorato de potássio', fact: 'Reação usada para produzir oxigênio em laboratório e nas máscaras de emergência dos aviões.' },
+        { r: ['Fe2O3', 'C'], p: ['Fe', 'CO2'], n: 'Produção de ferro no alto-forno', fact: 'O carvão retira o oxigênio do minério de ferro. É assim que se faz o ferro gusa nas siderúrgicas de Minas Gerais.' },
+        { r: ['C6H12O6', 'O2'], p: ['CO2', 'H2O'], n: 'Respiração celular', fact: 'É o que suas mitocôndrias fazem agora mesmo: glicose + oxigênio viram gás carbônico e água, liberando energia.' }
+    ];
+    const COL = { H: '#ffffff', O: '#ff5a5f', N: '#3d6ff0', C: '#4a4a58', Na: '#b77bff', Cl: '#3fcf8e', Mg: '#9ee6c1', Fe: '#c56a3a', Al: '#c0c4cf', K: '#ff9fdc' };
+    const parse = f => { const out = {}; for (const [, e, n] of f.matchAll(/([A-Z][a-z]?)(\d*)/g)) out[e] = (out[e] || 0) + (n ? +n : 1); return out; };
+    const sub = f => f.replace(/(\d+)/g, '<sub>$1</sub>');
+    const subU = f => f.replace(/\d/g, d => '₀₁₂₃₄₅₆₇₈₉'[d]);
+    const gcd = (a, b) => b ? gcd(b, a % b) : a;
+
+    // menor solução inteira por busca (coeficientes até 9)
+    function solve(E) {
+        const sp = [...E.r, ...E.p], n = sp.length, comp = sp.map(parse), els = [...new Set(comp.flatMap(c => Object.keys(c)))];
+        const c = new Array(n).fill(1);
+        const rec = i => {
+            if (i === n) return els.every(e => E.r.reduce((s, _, k) => s + c[k] * (comp[k][e] || 0), 0) === E.p.reduce((s, _, k) => s + c[E.r.length + k] * (comp[E.r.length + k][e] || 0), 0));
+            for (let v = 1; v <= 9; v++) { c[i] = v; if (rec(i + 1)) return true; } return false;
+        };
+        rec(0); return c.slice();
+    }
+
+    const st = { i: 0, c: [], score: 0, t0: 0, hints: 0, done: false };
+    function molSvg(f) {
+        const comp = parse(f), atoms = [];
+        Object.entries(comp).forEach(([e, k]) => { for (let i = 0; i < k; i++) atoms.push(e); });
+        const n = atoms.length, cols = Math.min(n, n > 8 ? 6 : 4), rows = Math.ceil(n / cols), r = 6, d = 11;
+        const w = cols * d + 4, h = rows * d + 4;
+        return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">` + atoms.map((e, k) => `<circle cx="${2 + d / 2 + (k % cols) * d}" cy="${2 + d / 2 + Math.floor(k / cols) * d}" r="${r - 1}" fill="${COL[e]}" stroke="#25203d" stroke-width="1.6"/>`).join('') + '</svg>';
+    }
+    function render() {
+        const E = EQS[st.i], sp = [...E.r, ...E.p], eq = J.$('eq'); eq.innerHTML = '';
+        sp.forEach((f, k) => {
+            if (k > 0) { const o = document.createElement('div'); o.className = 'op'; o.textContent = k === E.r.length ? '→' : '+'; eq.appendChild(o); }
+            const d = document.createElement('div'); d.className = 'sp';
+            d.innerHTML = `<div class="f">${st.c[k] > 1 ? `<span class="c">${st.c[k]}</span>` : ''}${sub(f)}</div>
+                <div class="ctr"><button aria-label="Diminuir coeficiente de ${f}">−</button><b>${st.c[k]}</b><button aria-label="Aumentar coeficiente de ${f}">+</button></div>
+                <div class="mols">${molSvg(f).repeat(st.c[k])}</div>`;
+            const [minus, plus] = d.querySelectorAll('button');
+            minus.onclick = () => change(k, -1); plus.onclick = () => change(k, 1);
+            eq.appendChild(d);
+        });
+        // contagem
+        const comp = sp.map(parse), els = [...new Set(comp.flatMap(c => Object.keys(c)))];
+        const cnt = (side, e) => (side ? E.p : E.r).reduce((s, _, k) => { const idx = side ? E.r.length + k : k; return s + st.c[idx] * (comp[idx][e] || 0); }, 0);
+        const max = Math.max(...els.flatMap(e => [cnt(0, e), cnt(1, e)]), 1);
+        J.$('counts').innerHTML = els.map(e => {
+            const L = cnt(0, e), R = cnt(1, e), ok = L === R;
+            return `<div class="row-el"><div class="mb l"><i style="width:${L / max * 100}%;background:${e === "H" ? "#cdd6e4" : COL[e]}"></i></div>
+                <div class="mid ${ok ? 'ok-mark' : 'no-mark'}">${e} ${ok ? '✓' : '✗'}<small>${L} · ${R}</small></div>
+                <div class="mb"><i style="width:${R / max * 100}%;background:${e === "H" ? "#cdd6e4" : COL[e]}"></i></div></div>`;
+        }).join('');
+        return els.every(e => cnt(0, e) === cnt(1, e));
+    }
+    function change(k, d) {
+        if (st.done) return;
+        st.c[k] = Math.max(1, Math.min(9, st.c[k] + d));
+        J.beep(d > 0 ? 620 : 420, .05, 'triangle', .08);
+        if (render()) {
+            const g = st.c.reduce(gcd);
+            if (g > 1) { J.toast(`Está balanceada, mas dá para simplificar: divida tudo por ${g}. Use os menores números inteiros.`, '', 3200); return; }
+            success();
+        }
+    }
+    function success() {
+        st.done = true; J.good();
+        const E = EQS[st.i], secs = (performance.now() - st.t0) / 1000, pts = Math.max(20, Math.round(100 - secs - st.hints * 20));
+        st.score += pts; J.$('h-score').textContent = st.score + ' pts';
+        const sp = [...E.r, ...E.p], txt = sp.map((f, k) => (k ? (k === E.r.length ? ' → ' : ' + ') : '') + (st.c[k] > 1 ? st.c[k] + ' ' : '') + subU(f)).join('');
+        J.$('o-pts').textContent = '+' + pts; J.$('o-eq').textContent = txt; J.$('o-fact').textContent = E.n + '. ' + E.fact;
+        J.$('b-next').textContent = st.i + 1 === EQS.length ? 'Ver pontuação' : 'Próxima';
+        setTimeout(() => J.show('s-ok'), 600);
+    }
+    function load(i) {
+        st.i = i; st.done = false; st.hints = 0; st.t0 = performance.now();
+        const E = EQS[i]; st.c = new Array(E.r.length + E.p.length).fill(1);
+        J.$('h-n').textContent = `${i + 1}/${EQS.length}`; render(); J.hideAll();
+    }
+    function next() {
+        if (st.i + 1 < EQS.length) load(st.i + 1);
+        else {
+            const best = J.best('balanceia', st.score);
+            J.$('e-score').textContent = st.score + ' pts';
+            J.$('e-text').textContent = `Recorde: ${best} pts. Lembre: balancear é contar átomos, nunca mexer nas fórmulas.`;
+            J.show('s-end');
+        }
+    }
+    J.$('b-hint').onclick = () => {
+        if (st.done) return;
+        const E = EQS[st.i], sol = solve(E), sp = [...E.r, ...E.p];
+        const k = sol.findIndex((v, j) => v !== st.c[j]);
+        if (k < 0) return;
+        st.hints++;
+        J.toast(`Dica: o coeficiente de ${subU(sp[k])} é ${sol[k]}.`, '', 2600);
+    };
+    J.$('b-reset').onclick = () => { if (!st.done) { st.c = st.c.map(() => 1); render(); } };
+    J.$('b-skip').onclick = () => { if (!st.done) next(); };
+    J.$('b-next').onclick = next;
+    J.$('best').textContent = J.best('balanceia') ? 'Seu recorde: ' + J.best('balanceia') + ' pts' : '';
+    const begin = () => { st.score = 0; J.$('h-score').textContent = '0 pts'; load(0); };
+    J.$('b-start').onclick = begin; J.$('b-again').onclick = begin;
+    J.$('b-mute').onclick = () => { J.muted = !J.muted; J.$('b-mute').textContent = J.muted ? '🔇' : '🔊'; };
+    window.__BAL = { st, EQS, solve, load, change };
+}
+</script>
+</body>
+</html>

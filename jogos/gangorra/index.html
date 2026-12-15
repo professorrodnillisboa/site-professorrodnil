@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Gangorra do Equilíbrio | Prof. Rodnil Lisbôa</title>
+    <meta name="description" content="Jogo de física: coloque os blocos nos lugares certos para equilibrar a gangorra. Aprenda o momento de uma força (torque) e descubra massas misteriosas.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../_comum/jogo.css">
+    <style>
+        .goal { background: #fff; border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 4px 0 var(--ink); padding: 10px 16px; width: 100%; text-align: center; font-size: 17px; font-weight: 600; }
+        .goal small { display: block; font-weight: 500; color: var(--muted); font-size: 14px; }
+        .inv { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; align-items: center; }
+        .blk { min-width: 70px; height: 62px; border: 3px solid var(--ink); border-radius: 12px; box-shadow: 0 3px 0 var(--ink); font: 700 19px 'Fredoka', sans-serif; cursor: pointer; padding: 0 10px; }
+        .blk[aria-pressed=true] { outline: 4px solid var(--blue); outline-offset: 2px; }
+        .blk:disabled { opacity: .25; cursor: default; }
+        .calc { font-size: 16px; font-weight: 600; text-align: center; min-height: 26px; font-variant-numeric: tabular-nums; }
+        .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+        .levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+        .levels .btn small { display: block; font-size: 12px; color: #a07a00; letter-spacing: 1px; }
+    </style>
+</head>
+<body>
+<header class="bar">
+    <a href="../../jogos.html">← Jogos</a>
+    <h1>Gangorra do Equilíbrio</h1>
+    <div class="hud"><span id="h-lvl">Fase 1</span><span id="h-try">1ª tentativa</span></div>
+    <button class="icon" id="b-mute" aria-label="Som">🔊</button>
+</header>
+
+<main class="stage">
+    <div class="goal" id="goal">Equilibre a gangorra</div>
+    <div class="box" style="width:100%"><canvas class="game" id="cv" aria-label="Gangorra com posições numeradas"></canvas></div>
+    <div class="calc" id="calc"></div>
+    <div class="inv" id="inv"></div>
+    <div class="inv">
+        <button class="btn" id="b-clear">Tirar meus blocos</button>
+        <button class="btn primary" id="b-go">Soltar a gangorra</button>
+    </div>
+</main>
+
+<section class="screen on" id="s-title">
+    <div class="card">
+        <h2>Gangorra do Equilíbrio</h2>
+        <p>Escolha um bloco embaixo e toque numa posição da gangorra para colocá-lo. Quando achar que está certo, solte a trava.</p>
+        <div class="fact">O que gira a gangorra é o <b>momento</b> (ou torque) de cada peso: <b>massa × distância até o apoio</b>. Ela fica em equilíbrio quando a soma dos momentos da esquerda é igual à da direita. Um bloco leve longe do apoio pode equilibrar um pesado perto dele.</div>
+        <div class="levels" id="levels"></div>
+        <div class="row"><button class="btn primary" id="b-start">Jogar</button></div>
+    </div>
+</section>
+<section class="screen" id="s-q">
+    <div class="card">
+        <h2>Equilibrou!</h2>
+        <p id="q-text">Agora diga: qual é a massa da caixa misteriosa?</p>
+        <div class="opts" id="q-opts"></div>
+    </div>
+</section>
+<section class="screen" id="s-end">
+    <div class="card">
+        <h2 id="e-title">Equilíbrio perfeito!</h2>
+        <div class="stars" id="e-stars">★★★</div>
+        <div class="fact" id="e-fact"></div>
+        <div class="row">
+            <button class="btn" id="b-retry">Repetir</button>
+            <button class="btn primary" id="b-next">Próxima fase</button>
+        </div>
+    </div>
+</section>
+
+<script src="../_comum/jogo.js"></script>
+<script>
+{
+    const J = Jogo, cv = J.$('cv');
+    const LW = 960, LH = 440, PX = LW / 2, PY = 300, STEP = 78, SLOTS = 5;
+    let ctx;
+    function resize() { ({ ctx } = J.fit(cv, LW, LH)); }
+    window.addEventListener('resize', resize); resize();
+
+    // fixed: blocos que já vêm na gangorra (pos negativa = esquerda); inv: massas disponíveis
+    const LEVELS = [
+        { fixed: [{ m: 20, p: -2 }], inv: [20], all: true, fact: 'Massas iguais a distâncias iguais do apoio se equilibram: 20 × 2 = 20 × 2.' },
+        { fixed: [{ m: 30, p: -2 }], inv: [20], all: true, fact: 'Um bloco mais leve precisa ficar mais longe: 30 × 2 = 20 × 3 = 60. É por isso que a criança mais leve senta na ponta da gangorra.' },
+        { fixed: [{ m: 40, p: -3 }], inv: [30, 10, 20], all: false, fact: 'Havia mais de uma resposta certa. Qualquer combinação em que os momentos da direita somem 40 × 3 = 120 equilibra.' },
+        { fixed: [{ m: 20, p: -4 }, { m: 10, p: -1 }], inv: [30], all: true, fact: 'Os momentos se somam: do lado esquerdo, 20 × 4 + 10 × 1 = 90. Do direito, 30 × 3 = 90.' },
+        { fixed: [{ m: 50, p: -2 }, { m: 10, p: 1 }], inv: [30, 20], all: true, fact: 'O bloco de 10 kg já ajudava o lado direito: 10 × 1 + 30 × 1 + 20 × 3 = 100 = 50 × 2. Você podia ter usado também o lado esquerdo.' },
+        { fixed: [{ m: 40, p: -5 }], inv: [10, 20, 30, 40], all: true, fact: 'Pode empilhar blocos na mesma posição: o momento de uma pilha é a massa total vezes a distância.' },
+        { fixed: [{ m: 30, p: -3, x: true }], inv: [10, 20], all: false, ask: true, fact: 'Balanças antigas funcionavam assim: equilibrando a mercadoria com pesos conhecidos dava para calcular a massa dela.' },
+        { fixed: [{ m: 25, p: -4, x: true }, { m: 10, p: 2 }], inv: [20, 10, 30], all: false, ask: true, fact: 'Com a caixa a 4 posições do apoio, o momento dela é 4 vezes a massa. Dividindo o momento do outro lado por 4, você acha a massa.' }
+    ];
+
+    const st = { lvl: 0, blocks: [], sel: null, angle: 0, vel: 0, released: false, tries: 1, stars: [], over: false };
+    try { st.stars = JSON.parse(localStorage.getItem('rodnil-gangorra') || '[]'); } catch (e) {}
+    const save = () => { try { localStorage.setItem('rodnil-gangorra', JSON.stringify(st.stars)); } catch (e) {} };
+    const COLORS = { 10: '#8fd0ff', 20: '#7ee0a0', 25: '#ffd23f', 30: '#ffd23f', 40: '#ff9f3d', 50: '#ff8fa3' };
+
+    function start(i) {
+        st.lvl = i; const L = LEVELS[i];
+        st.blocks = L.fixed.map(f => ({ ...f, fixed: true }));
+        st.inv = L.inv.map((m, k) => ({ m, k, used: false }));
+        st.sel = null; st.angle = 0; st.vel = 0; st.released = false; st.tries = 1; st.over = false;
+        J.$('h-lvl').textContent = `Fase ${i + 1} de ${LEVELS.length}`;
+        J.$('goal').innerHTML = (L.ask ? 'Equilibre e descubra a massa da caixa <b>?</b>' : 'Equilibre a gangorra') +
+            `<small>${L.all ? 'Use todos os blocos de baixo.' : 'Use os blocos que quiser.'} Toque num bloco e depois numa posição.</small>`;
+        renderInv(); updTry(); J.$('calc').textContent = ''; J.hideAll();
+    }
+    function updTry() { J.$('h-try').textContent = st.tries + 'ª tentativa'; }
+    function renderInv() {
+        const box = J.$('inv'); box.innerHTML = '';
+        st.inv.forEach(b => {
+            const e = document.createElement('button'); e.className = 'blk'; e.style.background = COLORS[b.m];
+            e.textContent = b.m + ' kg'; e.disabled = b.used; e.setAttribute('aria-pressed', st.sel === b);
+            e.onclick = () => { if (st.released) return; st.sel = st.sel === b ? null : b; renderInv(); };
+            box.appendChild(e);
+        });
+    }
+    const torque = side => st.blocks.filter(b => side < 0 ? b.p < 0 : b.p > 0).reduce((s, b) => s + b.m * Math.abs(b.p), 0);
+
+    cv.addEventListener('pointerdown', e => {
+        if (st.released) { lock(); return; }
+        const q = J.pos(cv, e, LW);
+        const p = Math.round((q.x - PX) / STEP);
+        if (Math.abs(p) > SLOTS || q.y < 40 || q.y > PY + 40) return;
+        // tocar num bloco seu tira ele
+        const mine = st.blocks.filter(b => b.p === p && !b.fixed);
+        if (!st.sel) {
+            if (mine.length) { const b = mine[mine.length - 1]; st.blocks = st.blocks.filter(x => x !== b); b.inv.used = false; renderInv(); J.beep(300, .05, 'triangle', .08); }
+            else J.toast('Escolha um bloco embaixo primeiro.');
+            return;
+        }
+        if (p === 0) { J.toast('Bloco em cima do apoio não gira a gangorra: a distância é zero.'); return; }
+        st.blocks.push({ m: st.sel.m, p, inv: st.sel }); st.sel.used = true; st.sel = null;
+        renderInv(); J.beep(500, .06, 'triangle', .1);
+    });
+    function lock() { st.released = false; st.angle = 0; st.vel = 0; J.$('b-go').textContent = 'Soltar a gangorra'; J.$('calc').textContent = ''; }
+
+    J.$('b-go').onclick = () => {
+        if (st.over) return;
+        if (st.released) { lock(); return; }
+        const L = LEVELS[st.lvl];
+        if (L.all && st.inv.some(b => !b.used)) { J.toast('Nesta fase é preciso usar todos os blocos.', 'bad'); return; }
+        st.released = true; J.$('b-go').textContent = 'Travar de novo';
+        const l = torque(-1), r = torque(1);
+        const fmt = side => st.blocks.filter(b => side < 0 ? b.p < 0 : b.p > 0).map(b => `${b.x ? '?' : b.m}×${Math.abs(b.p)}`).join(' + ') || '0';
+        if (l === r) {
+            J.$('calc').textContent = `Esquerda: ${fmt(-1)}  =  Direita: ${fmt(1)}`;
+            win();
+        } else {
+            const hasX = st.blocks.some(b => b.x);
+            J.$('calc').textContent = hasX ? `Direita: ${fmt(1)} = ${r} kg·m. Ainda não equilibrou.` : `Esquerda: ${fmt(-1)} = ${l} kg·m   |   Direita: ${fmt(1)} = ${r} kg·m`;
+            J.bad(); st.tries++; setTimeout(updTry, 600);
+        }
+    };
+    J.$('b-clear').onclick = () => { if (st.released) lock(); st.blocks = st.blocks.filter(b => b.fixed); st.inv.forEach(b => b.used = false); st.sel = null; renderInv(); };
+
+    function win() {
+        st.over = true; J.good();
+        const L = LEVELS[st.lvl];
+        if (L.ask) setTimeout(ask, 900); else setTimeout(done, 1100);
+    }
+    function ask() {
+        const L = LEVELS[st.lvl], box = L.fixed.find(f => f.x), right = torque(1) - L.fixed.filter(f => !f.x && f.p < 0).reduce((s, b) => s + b.m * -b.p, 0);
+        const ans = box.m;
+        const opts = [...new Set([ans, ans + 10, ans * 2, Math.max(5, ans - 10), right])].filter(v => v > 0).slice(0, 4);
+        while (opts.length < 4) opts.push(opts[opts.length - 1] + 5);
+        opts.sort((a, b) => a - b);
+        J.$('q-text').textContent = `A caixa está na posição ${-box.p} à esquerda. Qual é a massa dela?`;
+        const o = J.$('q-opts'); o.innerHTML = '';
+        opts.forEach(v => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = v + ' kg';
+            b.onclick = () => { if (v === ans) { J.good(); done(); } else { J.bad(); b.disabled = true; st.tries++; J.toast('Dica: momento da caixa = massa × ' + (-box.p) + '. Ele é igual ao momento do outro lado.', 'bad', 3000); } };
+            o.appendChild(b); });
+        J.show('s-q');
+    }
+    function done() {
+        const s = st.tries === 1 ? 3 : st.tries <= 3 ? 2 : 1;
+        st.stars[st.lvl] = Math.max(st.stars[st.lvl] || 0, s); save();
+        J.$('e-stars').textContent = '★'.repeat(s) + '☆'.repeat(3 - s);
+        J.$('e-fact').textContent = LEVELS[st.lvl].fact;
+        const last = st.lvl + 1 === LEVELS.length;
+        J.$('e-title').textContent = last ? 'Você domina o equilíbrio!' : 'Equilíbrio perfeito!';
+        J.$('b-next').textContent = last ? 'Ver fases' : 'Próxima fase';
+        J.show('s-end');
+    }
+    function buildLevels() {
+        const box = J.$('levels'); box.innerHTML = '';
+        LEVELS.forEach((L, i) => { const b = document.createElement('button'), s = st.stars[i] || 0; b.className = 'btn';
+            b.innerHTML = `${i + 1}<small>${'★'.repeat(s)}${'☆'.repeat(3 - s)}</small>`; b.disabled = i > 0 && !st.stars[i - 1]; b.onclick = () => start(i); box.appendChild(b); });
+    }
+    buildLevels();
+    J.$('b-start').onclick = () => { const i = st.stars.findIndex(s => !s); start(i < 0 ? (st.stars.length < LEVELS.length ? st.stars.length : 0) : i); };
+    J.$('b-retry').onclick = () => start(st.lvl);
+    J.$('b-next').onclick = () => { if (st.lvl + 1 < LEVELS.length) start(st.lvl + 1); else { buildLevels(); J.show('s-title'); } };
+    J.$('b-mute').onclick = () => { J.muted = !J.muted; J.$('b-mute').textContent = J.muted ? '🔇' : '🔊'; };
+
+    // ----- desenho
+    function draw() {
+        ctx.fillStyle = '#e8f4ff'; ctx.fillRect(0, 0, LW, LH);
+        ctx.fillStyle = '#9ed96b'; ctx.fillRect(0, PY + 70, LW, LH); J.line(ctx, 3); ctx.beginPath(); ctx.moveTo(0, PY + 70); ctx.lineTo(LW, PY + 70); ctx.stroke();
+        // apoio
+        ctx.beginPath(); ctx.moveTo(PX, PY + 6); ctx.lineTo(PX - 60, PY + 70); ctx.lineTo(PX + 60, PY + 70); ctx.closePath(); J.fs(ctx, '#8a8796', 3);
+        // travas
+        if (!st.released) [-1, 1].forEach(s => { J.rr(ctx, PX + s * (SLOTS * STEP + 6) - 12, PY + 14, 24, 56, 5); J.fs(ctx, '#ff5a5f', 3); });
+        ctx.save(); ctx.translate(PX, PY); ctx.rotate(st.angle);
+        const len = SLOTS * STEP + 40;
+        J.rr(ctx, -len, -6, len * 2, 22, 8); J.fs(ctx, '#c79a62', 3);
+        for (let p = -SLOTS; p <= SLOTS; p++) {
+            ctx.beginPath(); ctx.moveTo(p * STEP, -6); ctx.lineTo(p * STEP, 16); J.line(ctx, p ? 2 : 3); ctx.stroke();
+            J.text(ctx, String(Math.abs(p)), p * STEP, 34, 15, '#5d5874');
+        }
+        // blocos empilhados
+        const stacks = {};
+        st.blocks.forEach(b => {
+            const h = 24 + b.m * 0.9, w = 62, y0 = -6 - (stacks[b.p] || 0);
+            stacks[b.p] = (stacks[b.p] || 0) + h;
+            J.rr(ctx, b.p * STEP - w / 2, y0 - h, w, h, 8);
+            J.fs(ctx, b.x ? '#c7b7ff' : COLORS[b.m], 3);
+            J.text(ctx, b.x ? '?' : b.m + '', b.p * STEP, y0 - h / 2 - 1, b.x ? 26 : 19, '#25203d', 'center', 700);
+            if (b.fixed && !b.x) { J.circle(ctx, b.p * STEP + w / 2 - 9, y0 - h + 9, 5, '#25203d', 0); }
+        });
+        ctx.restore();
+        J.circle(ctx, PX, PY, 8, '#25203d', 0);
+        if (st.sel && !st.released) J.text(ctx, `Toque numa posição para colocar o bloco de ${st.sel.m} kg`, PX, 26, 18, '#3d6ff0');
+        else if (!st.blocks.some(b => !b.fixed) && !st.released) J.text(ctx, 'Os blocos com ponto preto já vêm fixos', PX, 26, 16, '#5d5874', 'center', 500);
+    }
+    let last = performance.now();
+    function loop(now) {
+        const dt = Math.min(0.04, (now - last) / 1000); last = now;
+        let target = 0;
+        if (st.released) { const net = torque(1) - torque(-1); target = Math.max(-0.32, Math.min(0.32, net * 0.004)); }
+        st.vel += ((target - st.angle) * 40 - st.vel * 7) * dt; st.angle += st.vel * dt;
+        draw(); requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+    window.__GAN = { st, start, LEVELS };
+}
+</script>
+</body>
+</html>
